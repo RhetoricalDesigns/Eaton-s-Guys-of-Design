@@ -1,0 +1,6 @@
+{
+  "name": "Eaton's Guys of Design",
+  "description": "High-end interior design, architectural collaboration, and bespoke handcrafted furniture studio based in Sandbaai, Hermanus.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

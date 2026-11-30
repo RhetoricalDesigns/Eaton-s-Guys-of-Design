@@ -1,0 +1,846 @@
+import React, { useMemo, useState } from 'react';
+import {
+  ArrowRight,
+  ArrowUpRight,
+  Check,
+  Compass,
+  ExternalLink,
+  MessageCircle,
+  ShieldCheck,
+  SlidersHorizontal,
+  Sparkles,
+  Truck,
+} from 'lucide-react';
+import {
+  CommissionConfig,
+  Product,
+  ProductCategory,
+  RouteView,
+  StoreSettings,
+} from '../types';
+import {
+  formatZar,
+  STUDIO_CONTACT,
+  STUDIO_DISCIPLINES,
+  STUDIO_IMAGES,
+  STUDIO_TESTIMONIALS,
+} from '../data/atelierData';
+import { AtelierVisual } from './AtelierVisual';
+
+interface HomeViewProps {
+  catalogue: Product[];
+  settings: StoreSettings;
+  onNavigate: (view: RouteView, sectionId?: string) => void;
+  onInspectProduct: (product: Product) => void;
+  onAddToCart: (product: Product) => void;
+  onFilterCatalogue: (category: ProductCategory) => void;
+  onSendCommissionSpec: (spec: CommissionConfig) => void;
+}
+
+const PIECE_TYPES = [
+  { label: 'Dining Table', baseZar: 13500, leadWeeks: '5–7 weeks' },
+  { label: 'Kitchen Island', baseZar: 18500, leadWeeks: '6–8 weeks' },
+  { label: 'Console / Server', baseZar: 8200, leadWeeks: '4–5 weeks' },
+  { label: 'Boardroom Table', baseZar: 21000, leadWeeks: '6–8 weeks' },
+  { label: 'Custom Feature Lighting', baseZar: 7800, leadWeeks: '4–6 weeks' },
+] as const;
+
+const TIMBER_MATERIALS = [
+  { label: 'Reclaimed Historic Church Timber', multiplier: 1.24 },
+  { label: 'French / American Oak', multiplier: 1.32 },
+  { label: 'American Ash', multiplier: 1.18 },
+  { label: 'Oregon Pine', multiplier: 1.0 },
+  { label: 'Sandblasted Driftwood & Forged Iron', multiplier: 1.38 },
+] as const;
+
+const HARDWARE_FINISHES = [
+  { label: 'Raw Matte Wax', adderZar: 0 },
+  { label: 'Hand-Rubbed Oil', adderZar: 850 },
+  { label: 'Forged Blackened Steel', adderZar: 2200 },
+  { label: 'Brushed Burnished Brass', adderZar: 3100 },
+] as const;
+
+const ROOM_COLLECTION_TILES: {
+  title: string;
+  subtitle: string;
+  category: ProductCategory;
+  imageSrc: string;
+}[] = [
+  {
+    title: 'Dining & Banquet Tables',
+    subtitle: 'Reclaimed church beams & solid oak',
+    category: 'Bespoke Furniture',
+    imageSrc: STUDIO_IMAGES.churchTimberTable,
+  },
+  {
+    title: 'Kitchen Islands & Cabinetry',
+    subtitle: 'American Ash with forged brass pulls',
+    category: 'Bespoke Furniture',
+    imageSrc: STUDIO_IMAGES.ashKitchenIsland,
+  },
+  {
+    title: 'Driftwood & Sculpture',
+    subtitle: '400-year-old sandblasted coastal forms',
+    category: 'Sculpture & Driftwood',
+    imageSrc: STUDIO_IMAGES.driftwoodMonolith,
+  },
+  {
+    title: 'Lighting & Forged Metal',
+    subtitle: 'Ring chandeliers & hearth ironwork',
+    category: 'Chandeliers & Lighting',
+    imageSrc: STUDIO_IMAGES.forgedChandelier,
+  },
+];
+
+export const HomeView: React.FC<HomeViewProps> = ({
+  catalogue,
+  settings,
+  onNavigate,
+  onInspectProduct,
+  onAddToCart,
+  onFilterCatalogue,
+  onSendCommissionSpec,
+}) => {
+  const [activeDisciplineIndex, setActiveDisciplineIndex] = useState(0);
+
+  // Bespoke Commission & Timber Estimator state
+  const [pieceType, setPieceType] = useState<string>(PIECE_TYPES[0].label);
+  const [timberMaterial, setTimberMaterial] = useState<string>(
+    TIMBER_MATERIALS[0].label
+  );
+  const [hardwareFinish, setHardwareFinish] = useState<string>(
+    HARDWARE_FINISHES[2].label
+  );
+  const [lengthMm, setLengthMm] = useState<number>(2400);
+
+  const activeDiscipline = STUDIO_DISCIPLINES[activeDisciplineIndex];
+  const publishedProducts = useMemo(
+    () => catalogue.filter((item) => item.publishStatus === 'Published'),
+    [catalogue]
+  );
+  const featuredProducts = useMemo(() => {
+    const featured = publishedProducts.filter((item) => item.featuredOnHome);
+    return featured.length > 0 ? featured : publishedProducts.slice(0, 4);
+  }, [publishedProducts]);
+
+  const estimatorResult: CommissionConfig = useMemo(() => {
+    const pieceObj =
+      PIECE_TYPES.find((p) => p.label === pieceType) ?? PIECE_TYPES[0];
+    const timberObj =
+      TIMBER_MATERIALS.find((t) => t.label === timberMaterial) ??
+      TIMBER_MATERIALS[0];
+    const finishObj =
+      HARDWARE_FINISHES.find((h) => h.label === hardwareFinish) ??
+      HARDWARE_FINISHES[0];
+
+    const lengthFactor = 0.72 + ((lengthMm - 1200) / 2400) * 0.68;
+    const midpoint =
+      Math.round(
+        (pieceObj.baseZar * timberObj.multiplier * lengthFactor +
+          finishObj.adderZar) /
+          500
+      ) * 500;
+    const estimateMinZar = Math.max(4500, midpoint - 1500);
+    const estimateMaxZar = midpoint + 2000;
+
+    return {
+      pieceType,
+      timberMaterial,
+      hardwareFinish,
+      lengthMm,
+      estimateMinZar,
+      estimateMaxZar,
+      leadTime: pieceObj.leadWeeks,
+    };
+  }, [pieceType, timberMaterial, hardwareFinish, lengthMm]);
+
+  const whatsappSpecText = encodeURIComponent(
+    `Hello Chris & Brad, I configured a bespoke commission on your website:\n• Piece: ${estimatorResult.pieceType}\n• Material: ${estimatorResult.timberMaterial}\n• Finish/Hardware: ${estimatorResult.hardwareFinish}\n• Approx. Length: ${estimatorResult.lengthMm}mm\n• Indicative Range: ${formatZar(estimatorResult.estimateMinZar)} – ${formatZar(estimatorResult.estimateMaxZar)}`
+  );
+
+  return (
+    <div className="bg-white">
+      {/* 1. FULL-BLEED INCANDA-STYLE LIFESTYLE HERO BANNER */}
+      <section className="relative w-full min-h-[540px] lg:min-h-[650px] flex items-end overflow-hidden bg-[#1c1b19]">
+        <img
+          src={STUDIO_IMAGES.heroAtelier}
+          alt="Eaton's Guys of Design sunlit coastal showroom in Sandbaai, Hermanus"
+          referrerPolicy="no-referrer"
+          className="absolute inset-0 w-full h-full object-cover object-center"
+        />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15" />
+
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-20">
+          <div className="max-w-2xl text-white">
+            <p className="text-[11px] uppercase tracking-[0.2em] text-white/85 font-medium">
+              Sandbaai Industria · Hermanus · Est. 2001
+            </p>
+
+            <h1 className="font-serif text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.03] text-white mt-3 [text-wrap:balance]">
+              For The Love Of{' '}
+              <span className="italic font-normal">Beautiful Things</span>
+            </h1>
+
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-white/90 max-w-xl">
+              Handcrafted solid-timber furniture, forged architectural
+              metalwork, 400-year driftwood sculpture, and{' '}
+              <span className="italic">Top Billing</span>-featured BBG
+              architectural design—crafted under one roof by Chris Eaton and
+              Brad Greeff.
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <button
+                type="button"
+                onClick={() => onNavigate('shop')}
+                className="inline-flex items-center gap-2 px-7 py-3.5 bg-white hover:bg-[#f6f4f0] text-[#1c1b19] text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Shop the Showroom</span>
+                <ArrowRight className="w-4 h-4" />
+              </button>
+
+              <button
+                type="button"
+                onClick={() => onNavigate('home', 'commission-estimator')}
+                className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/80 bg-black/25 hover:bg-white hover:text-[#1c1b19] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+              >
+                <span>Commission a Piece</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. SOUTH AFRICAN CRAFT & DELIVERY VALUE PROPOSITION BAR */}
+      <section className="bg-[#f6f4f0] border-b border-[#e6e2da]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 text-xs">
+          <div className="flex items-center gap-3">
+            <Compass className="w-4 h-4 text-[#9c6b43] shrink-0" />
+            <div>
+              <p className="font-medium text-[#1c1b19]">
+                Handcrafted in Hermanus
+              </p>
+              <p className="text-[#6e6a63]">98 Bergsig St, Sandbaai Industria</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Sparkles className="w-4 h-4 text-[#9c6b43] shrink-0" />
+            <div>
+              <p className="font-medium text-[#1c1b19]">
+                Reclaimed & Solid Hardwoods
+              </p>
+              <p className="text-[#6e6a63]">
+                Oak, Ash, Oregon Pine & Driftwood
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <ShieldCheck className="w-4 h-4 text-[#9c6b43] shrink-0" />
+            <div>
+              <p className="font-medium text-[#1c1b19]">
+                BBG Architectural Design
+              </p>
+              <p className="text-[#6e6a63]">
+                As Featured on Top Billing
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3">
+            <Truck className="w-4 h-4 text-[#9c6b43] shrink-0" />
+            <div>
+              <p className="font-medium text-[#1c1b19]">
+                Showroom Pickup & SA Delivery
+              </p>
+              <p className="text-[#6e6a63]">
+                Overberg, Cape Town & Nationwide
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. SHOP BY LIVING SPACE & COLLECTION (4-TILE VISUAL GRID) */}
+      <section id="collections-grid" className="py-16 lg:py-24 border-b border-[#e6e2da]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="text-center max-w-2xl mx-auto">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+              Shop by Space & Craft
+            </p>
+            <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] text-[#1c1b19] mt-2">
+              Handcrafted Collections for Timeless Living
+            </h2>
+            <p className="mt-3 text-sm text-[#6e6a63]">
+              No flat-packs. No shortcuts. Every piece is proportioned to order
+              or rescued from historic Western Cape timber.
+            </p>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            {ROOM_COLLECTION_TILES.map((tile) => (
+              <button
+                key={tile.title}
+                type="button"
+                onClick={() => onFilterCatalogue(tile.category)}
+                className="group relative aspect-[3/4] overflow-hidden bg-[#f6f4f0] text-left cursor-pointer"
+              >
+                <img
+                  src={tile.imageSrc}
+                  alt={tile.title}
+                  referrerPolicy="no-referrer"
+                  className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
+                <div className="absolute inset-x-0 bottom-0 p-6 text-white">
+                  <h3 className="font-serif text-2xl leading-snug">
+                    {tile.title}
+                  </h3>
+                  <p className="text-xs text-white/80 mt-1">{tile.subtitle}</p>
+                  <span className="inline-flex items-center gap-1.5 text-[11px] uppercase tracking-[0.16em] text-white mt-3 border-b border-white/60 pb-0.5">
+                    <span>Explore</span>
+                    <ArrowRight className="w-3 h-3" />
+                  </span>
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 4. FEATURED SHOWROOM PIECES (CLEAN INCANDA PRODUCT GRID) */}
+      <section className="py-16 lg:py-24 border-b border-[#e6e2da]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[#e6e2da]">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+                Showroom Drops & Studio Editions
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] mt-2">
+                Featured Showroom Pieces
+              </h2>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-6">
+              <a
+                href={settings.bobShopStoreUrl || STUDIO_CONTACT.bobShopUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6e6a63] hover:text-[#1c1b19] transition-colors"
+              >
+                <span>Also Verified on Bob Shop</span>
+                <ExternalLink className="w-3.5 h-3.5 text-[#9c6b43]" />
+              </a>
+              <button
+                type="button"
+                onClick={() => onNavigate('shop')}
+                className="inline-flex items-center gap-2 text-xs uppercase tracking-[0.14em] font-medium text-[#1c1b19] hover:text-[#9c6b43] transition-colors cursor-pointer"
+              >
+                <span>View Full Catalogue ({publishedProducts.length})</span>
+                <ArrowRight className="w-3.5 h-3.5" />
+              </button>
+            </div>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-6 gap-y-10">
+            {featuredProducts.map((product) => {
+              const isSoldOut = product.stockStatus === 'Sold / Out of Stock';
+              const primaryImage = product.images?.[0] || product.imageSrc;
+              return (
+                <article key={product.id} className="group flex flex-col">
+                  <button
+                    type="button"
+                    onClick={() => onInspectProduct(product)}
+                    className="w-full text-left cursor-pointer block bg-[#f6f4f0] overflow-hidden"
+                  >
+                    <AtelierVisual
+                      imageSrc={primaryImage}
+                      plateKey={product.plateKey}
+                      alt={product.imageAlt}
+                      sku={product.sku}
+                      dimensions={product.dimensions}
+                      title={product.title}
+                      aspectClass="aspect-[4/3]"
+                    />
+                  </button>
+
+                  <div className="pt-4 flex-1 flex flex-col justify-between">
+                    <div>
+                      <p className="text-[11px] uppercase tracking-[0.14em] text-[#6e6a63]">
+                        {product.stockStatus} · {product.condition}
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => onInspectProduct(product)}
+                        className="mt-1.5 text-left cursor-pointer block"
+                      >
+                        <h3 className="font-serif text-xl text-[#1c1b19] group-hover:text-[#9c6b43] leading-snug transition-colors">
+                          {product.title}
+                        </h3>
+                      </button>
+                      <p className="mt-1 font-mono text-[11px] text-[#6e6a63] tabular-nums">
+                        {product.dimensions}
+                      </p>
+                    </div>
+
+                    <div className="mt-4 pt-3 border-t border-[#e6e2da] flex items-center justify-between gap-2">
+                      <div>
+                        <span className="font-mono text-sm font-medium text-[#1c1b19] tabular-nums">
+                          {formatZar(product.priceZar, settings.currencySymbol)}
+                        </span>
+                        {product.compareAtZar &&
+                          product.compareAtZar > product.priceZar && (
+                            <span className="ml-2 font-mono text-xs text-[#6e6a63] line-through tabular-nums">
+                              {formatZar(
+                                product.compareAtZar,
+                                settings.currencySymbol
+                              )}
+                            </span>
+                          )}
+                      </div>
+                      <div className="flex items-center gap-3 text-xs">
+                        <button
+                          type="button"
+                          onClick={() => onInspectProduct(product)}
+                          className="text-[#6e6a63] hover:text-[#1c1b19] underline underline-offset-4 cursor-pointer"
+                        >
+                          Details
+                        </button>
+                        <button
+                          type="button"
+                          disabled={isSoldOut}
+                          onClick={() => onAddToCart(product)}
+                          className={`px-3.5 py-1.5 font-medium transition-colors ${
+                            isSoldOut
+                              ? 'bg-[#e6e2da] text-[#6e6a63] cursor-not-allowed'
+                              : 'bg-[#1c1b19] hover:bg-[#9c6b43] text-white cursor-pointer'
+                          }`}
+                        >
+                          {isSoldOut ? 'Sold Out' : 'Add to Bag'}
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              );
+            })}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. CURATED BY EATON'S — RE-IMAGINED HERITAGE & BBG TOP BILLING */}
+      <section className="bg-[#f6f4f0] border-b border-[#e6e2da]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 lg:py-24 space-y-16">
+          {/* Split 1: Re-Imagined by Eaton's */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
+            <div className="lg:col-span-6 aspect-[16/11] bg-white overflow-hidden">
+              <img
+                src={STUDIO_IMAGES.craftsmanWorkshop}
+                alt="Chris Eaton woodworking bench and timber slabs in Sandbaai, Hermanus"
+                referrerPolicy="no-referrer"
+                className="w-full h-full object-cover"
+              />
+            </div>
+            <div className="lg:col-span-6 space-y-5">
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+                Curated & Re-Imagined by Eaton’s
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] leading-tight">
+                Antique Reinvention, Reclaimed Church Timbers & Coastal
+                Driftwood
+              </h2>
+              <p className="text-sm sm:text-base leading-relaxed text-[#6e6a63]">
+                Much like South Africa’s finest sustainable craft houses, Chris
+                Eaton’s Sandbaai bench preserves historical timber character—from
+                century-old chapel beams and Cape stinkwood heirlooms to rare
+                400-year-old sandblasted driftwood mounted on forged iron.
+              </p>
+              <div className="pt-2 flex flex-wrap gap-4">
+                <button
+                  type="button"
+                  onClick={() =>
+                    onFilterCatalogue('Restored & Reinvented Antiques')
+                  }
+                  className="px-6 py-3 bg-[#1c1b19] hover:bg-[#35322e] text-white text-xs font-medium uppercase tracking-[0.14em] transition-colors cursor-pointer"
+                >
+                  Explore Restored & Bespoke
+                </button>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('about')}
+                  className="inline-flex items-center gap-1.5 text-xs font-medium uppercase tracking-[0.14em] text-[#1c1b19] hover:text-[#9c6b43] cursor-pointer"
+                >
+                  <span>Read Our Provenance Story</span>
+                  <ArrowUpRight className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Split 2: Six Studio Disciplines Interactive Index */}
+          <div className="pt-12 border-t border-[#e6e2da]">
+            <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 mb-8">
+              <div>
+                <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+                  Full-Scope Atelier & BBG Architecture
+                </p>
+                <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] mt-2">
+                  Six Studio Disciplines Under One Roof
+                </h2>
+              </div>
+              <p className="text-xs text-[#6e6a63] max-w-sm">
+                As featured on <span className="italic">Top Billing</span> for
+                Brad Greeff’s Cape Town container home architecture.
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
+              <div className="lg:col-span-6 bg-white border border-[#e6e2da] divide-y divide-[#e6e2da]">
+                {STUDIO_DISCIPLINES.map((discipline, idx) => {
+                  const isSelected = idx === activeDisciplineIndex;
+                  return (
+                    <button
+                      key={discipline.number}
+                      type="button"
+                      onMouseEnter={() => setActiveDisciplineIndex(idx)}
+                      onFocus={() => setActiveDisciplineIndex(idx)}
+                      onClick={() => setActiveDisciplineIndex(idx)}
+                      className={`w-full py-4 px-5 text-left flex items-center justify-between gap-4 transition-colors cursor-pointer ${
+                        isSelected
+                          ? 'bg-[#1c1b19] text-white'
+                          : 'bg-white text-[#1c1b19] hover:bg-[#f6f4f0]'
+                      }`}
+                    >
+                      <div className="flex items-baseline gap-3.5 min-w-0">
+                        <span
+                          className={`font-mono text-xs tabular-nums ${
+                            isSelected ? 'text-[#d6a97f]' : 'text-[#9c6b43]'
+                          }`}
+                        >
+                          {discipline.number}.
+                        </span>
+                        <div className="min-w-0">
+                          <h3 className="font-serif text-xl truncate">
+                            {discipline.title}
+                          </h3>
+                          <p
+                            className={`text-xs truncate ${
+                              isSelected ? 'text-white/75' : 'text-[#6e6a63]'
+                            }`}
+                          >
+                            {discipline.subtitle}
+                          </p>
+                        </div>
+                      </div>
+                      <ArrowRight className="w-4 h-4 shrink-0" />
+                    </button>
+                  );
+                })}
+              </div>
+
+              <div className="lg:col-span-6 bg-white border border-[#e6e2da] p-6 sm:p-8">
+                <div className="aspect-[16/9] overflow-hidden bg-[#f6f4f0]">
+                  <img
+                    src={activeDiscipline.imageSrc}
+                    alt={activeDiscipline.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover"
+                  />
+                </div>
+                <div className="mt-5">
+                  <div className="flex items-center justify-between text-xs text-[#6e6a63]">
+                    <span className="uppercase tracking-[0.16em] text-[#9c6b43] font-medium">
+                      Discipline {activeDiscipline.number}
+                    </span>
+                    <span>{activeDiscipline.leadArtisan}</span>
+                  </div>
+                  <h3 className="font-serif text-2xl sm:text-3xl text-[#1c1b19] mt-2">
+                    {activeDiscipline.title}
+                  </h3>
+                  <p className="mt-2.5 text-sm leading-relaxed text-[#6e6a63]">
+                    {activeDiscipline.description}
+                  </p>
+                  <ul className="mt-4 pt-4 border-t border-[#e6e2da] grid grid-cols-1 sm:grid-cols-3 gap-2.5 text-xs text-[#1c1b19]">
+                    {activeDiscipline.materialsAndScope.map((point) => (
+                      <li key={point} className="flex items-start gap-2">
+                        <Check className="w-3.5 h-3.5 text-[#9c6b43] shrink-0 mt-0.5" />
+                        <span>{point}</span>
+                      </li>
+                    ))}
+                  </ul>
+                  <div className="mt-5 flex flex-wrap items-center gap-4">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        onFilterCatalogue(activeDiscipline.targetCategory)
+                      }
+                      className="px-5 py-2.5 bg-[#1c1b19] hover:bg-[#35322e] text-white text-xs font-medium transition-colors cursor-pointer"
+                    >
+                      Shop Related Pieces
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => onNavigate('contact')}
+                      className="text-xs font-medium text-[#1c1b19] hover:text-[#9c6b43] underline underline-offset-4 cursor-pointer"
+                    >
+                      Book Consultation
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 6. INTERACTIVE BESPOKE COMMISSION & TIMBER ESTIMATOR */}
+      <section
+        id="commission-estimator"
+        className="py-16 lg:py-24 border-b border-[#e6e2da] bg-white"
+      >
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-12 items-start">
+            <div className="lg:col-span-7 space-y-7">
+              <div>
+                <div className="inline-flex items-center gap-2 text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+                  <SlidersHorizontal className="w-3.5 h-3.5" />
+                  <span>Custom Build Configurator</span>
+                </div>
+                <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] mt-2">
+                  Bespoke Commission & Timber Estimator
+                </h2>
+                <p className="mt-2.5 text-sm sm:text-base text-[#6e6a63] max-w-2xl">
+                  Select your piece, solid timber species, finish, and exact
+                  length to receive an instant ZAR investment guide before
+                  sending your specification to Chris & Brad.
+                </p>
+              </div>
+
+              {/* Piece Type */}
+              <div className="space-y-2">
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium">
+                  01. Piece Type
+                </label>
+                <div className="flex flex-wrap gap-2">
+                  {PIECE_TYPES.map((item) => {
+                    const active = pieceType === item.label;
+                    return (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={() => setPieceType(item.label)}
+                        className={`px-4 py-2.5 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
+                          active
+                            ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
+                            : 'bg-[#f6f4f0] text-[#1c1b19] border-[#e6e2da] hover:border-[#1c1b19]'
+                        }`}
+                      >
+                        {item.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Timber / Material */}
+              <div className="space-y-2">
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium">
+                  02. Timber / Base Material
+                </label>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  {TIMBER_MATERIALS.map((mat) => {
+                    const active = timberMaterial === mat.label;
+                    return (
+                      <button
+                        key={mat.label}
+                        type="button"
+                        onClick={() => setTimberMaterial(mat.label)}
+                        className={`px-4 py-3 text-left text-xs font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
+                            : 'bg-[#f6f4f0] text-[#1c1b19] border-[#e6e2da] hover:border-[#1c1b19]'
+                        }`}
+                      >
+                        {mat.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Hardware & Finish */}
+              <div className="space-y-2">
+                <label className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium">
+                  03. Hardware & Surface Finish
+                </label>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                  {HARDWARE_FINISHES.map((fin) => {
+                    const active = hardwareFinish === fin.label;
+                    return (
+                      <button
+                        key={fin.label}
+                        type="button"
+                        onClick={() => setHardwareFinish(fin.label)}
+                        className={`px-3 py-2.5 text-center text-xs font-medium border transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
+                            : 'bg-[#f6f4f0] text-[#1c1b19] border-[#e6e2da] hover:border-[#1c1b19]'
+                        }`}
+                      >
+                        {fin.label}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Length Slider */}
+              <div className="space-y-3 pt-1">
+                <div className="flex items-center justify-between">
+                  <label
+                    htmlFor="length-slider"
+                    className="text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium"
+                  >
+                    04. Approximate Length / Span
+                  </label>
+                  <span className="font-mono text-sm font-medium text-[#1c1b19] tabular-nums">
+                    {lengthMm}mm
+                  </span>
+                </div>
+                <input
+                  id="length-slider"
+                  type="range"
+                  min={1200}
+                  max={3600}
+                  step={100}
+                  value={lengthMm}
+                  onChange={(e) => setLengthMm(Number(e.target.value))}
+                  className="w-full atelier-slider"
+                />
+                <div className="flex justify-between font-mono text-[11px] text-[#6e6a63] tabular-nums">
+                  <span>1200mm (Compact)</span>
+                  <span>2400mm (8-Seater)</span>
+                  <span>3600mm (Banquet)</span>
+                </div>
+              </div>
+            </div>
+
+            {/* Estimator Result Card */}
+            <div className="lg:col-span-5 bg-[#f6f4f0] border border-[#e6e2da] p-6 sm:p-8 flex flex-col justify-between">
+              <div>
+                <div className="flex items-center justify-between pb-4 border-b border-[#e6e2da]">
+                  <p className="text-[11px] uppercase tracking-[0.16em] text-[#9c6b43] font-medium">
+                    Commission Estimate
+                  </p>
+                  <span className="font-mono text-xs text-[#6e6a63]">
+                    Sandbaai Workshop
+                  </span>
+                </div>
+
+                <div className="mt-6">
+                  <p className="text-xs uppercase tracking-[0.14em] text-[#6e6a63]">
+                    Indicative Investment Range
+                  </p>
+                  <p className="font-mono text-3xl sm:text-4xl text-[#1c1b19] font-medium tabular-nums mt-2">
+                    {formatZar(estimatorResult.estimateMinZar)} –{' '}
+                    {formatZar(estimatorResult.estimateMaxZar)}
+                  </p>
+                  <p className="text-xs text-[#6e6a63] mt-2">
+                    Estimated workshop lead time:{' '}
+                    <span className="text-[#1c1b19] font-medium">
+                      {estimatorResult.leadTime}
+                    </span>
+                  </p>
+                </div>
+
+                <dl className="mt-6 border-t border-[#e6e2da] divide-y divide-[#e6e2da] text-sm">
+                  <div className="py-3 flex justify-between gap-4">
+                    <dt className="text-[#6e6a63]">Piece</dt>
+                    <dd className="font-medium text-[#1c1b19] text-right">
+                      {estimatorResult.pieceType}
+                    </dd>
+                  </div>
+                  <div className="py-3 flex justify-between gap-4">
+                    <dt className="text-[#6e6a63]">Primary Material</dt>
+                    <dd className="font-medium text-[#1c1b19] text-right">
+                      {estimatorResult.timberMaterial}
+                    </dd>
+                  </div>
+                  <div className="py-3 flex justify-between gap-4">
+                    <dt className="text-[#6e6a63]">Hardware & Finish</dt>
+                    <dd className="font-medium text-[#1c1b19] text-right">
+                      {estimatorResult.hardwareFinish}
+                    </dd>
+                  </div>
+                  <div className="py-3 flex justify-between gap-4">
+                    <dt className="text-[#6e6a63]">Length Spec</dt>
+                    <dd className="font-mono text-[#1c1b19] tabular-nums">
+                      {estimatorResult.lengthMm}mm
+                    </dd>
+                  </div>
+                </dl>
+              </div>
+
+              <div className="mt-8 space-y-3">
+                <button
+                  type="button"
+                  onClick={() => onSendCommissionSpec(estimatorResult)}
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3.5 bg-[#1c1b19] hover:bg-[#35322e] text-white text-sm font-medium transition-colors cursor-pointer"
+                >
+                  <span>Send Specification to Chris & Brad</span>
+                  <ArrowRight className="w-4 h-4" />
+                </button>
+
+                <a
+                  href={`${STUDIO_CONTACT.whatsappUrl}?text=${whatsappSpecText}`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="w-full inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#9c6b43] bg-white hover:bg-[#f6f4f0] text-[#1c1b19] text-sm font-medium transition-colors"
+                >
+                  <MessageCircle className="w-4 h-4 text-[#9c6b43]" />
+                  <span>Send Spec via WhatsApp</span>
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 7. CLIENT & ARCHITECT TESTIMONIALS */}
+      <section className="py-16 lg:py-24 bg-[#f6f4f0]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="text-center max-w-xl mx-auto">
+            <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+              Patron & Architect Perspectives
+            </p>
+            <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] mt-2">
+              Trusted Across the Cape Whale Coast
+            </h2>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 gap-8">
+            {STUDIO_TESTIMONIALS.map((item) => (
+              <blockquote
+                key={item.author}
+                className="bg-white border border-[#e6e2da] p-8 flex flex-col justify-between"
+              >
+                <p className="font-serif italic text-xl sm:text-2xl leading-relaxed text-[#1c1b19]">
+                  “{item.quote}”
+                </p>
+                <footer className="mt-8 pt-5 border-t border-[#e6e2da] flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <div>
+                    <p className="font-medium text-sm text-[#1c1b19]">
+                      {item.author}
+                    </p>
+                    <p className="text-[#6e6a63] mt-0.5">
+                      {item.role} · {item.location}
+                    </p>
+                  </div>
+                  <span className="text-[#9c6b43]">{item.projectNote}</span>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+};
