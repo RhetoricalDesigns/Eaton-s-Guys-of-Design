@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="100%" height="100%">
+  <defs>
+    <linearGradient id="bgGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#242220" />
+      <stop offset="100%" stop-color="#141312" />
+    </linearGradient>
+    <linearGradient id="goldGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#e2ba86" />
+      <stop offset="50%" stop-color="#c49a6c" />
+      <stop offset="100%" stop-color="#9f7347" />
+    </linearGradient>
+    <filter id="subtleShadow" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000000" flood-opacity="0.35" />
+    </filter>
+  </defs>
+
+  <!-- Outer Rounded Square Base -->
+  <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgGrad)" />
+
+  <!-- Subtle Inset Artisan Border -->
+  <rect x="36" y="36" width="440" height="440" rx="90" fill="none" stroke="url(#goldGrad)" stroke-width="4.5" stroke-opacity="0.4" />
+
+  <!-- Corner Joinery Dots -->
+  <circle cx="68" cy="68" r="4" fill="url(#goldGrad)" opacity="0.6" />
+  <circle cx="444" cy="68" r="4" fill="url(#goldGrad)" opacity="0.6" />
+  <circle cx="68" cy="444" r="4" fill="url(#goldGrad)" opacity="0.6" />
+  <circle cx="444" cy="444" r="4" fill="url(#goldGrad)" opacity="0.6" />
+
+  <!-- Monogram Serif 'E' for Eaton's -->
+  <g filter="url(#subtleShadow)">
+    <!-- Main Vertical Stem with Classic Serifs -->
+    <!-- Top serif slab -->
+    <path d="M 136 122 L 230 122 L 230 144 L 198 144 L 198 368 L 230 368 L 230 390 L 136 390 L 136 368 L 168 368 L 168 144 L 136 144 Z" fill="#fcfbf9" />
+
+    <!-- Top Arm with Terminal Serif -->
+    <path d="M 198 122 L 358 122 C 365 122 370 126 370 134 L 370 188 L 344 188 L 340 152 L 198 152 Z" fill="#fcfbf9" />
+
+    <!-- Middle Arm with Wedge / Diamond Accent -->
+    <path d="M 198 238 L 310 238 L 314 246 L 310 274 L 198 274 Z" fill="#fcfbf9" />
+    <polygon points="328,256 318,246 310,256 318,266" fill="url(#goldGrad)" />
+
+    <!-- Bottom Arm with Classic Terminal Flourish -->
+    <path d="M 198 360 L 352 360 L 358 322 L 382 322 L 380 390 L 198 390 Z" fill="#fcfbf9" />
+  </g>
+
+  <!-- Architectural Compass / Design Star in Upper Right -->
+  <g transform="translate(372, 136)">
+    <polygon points="0,-26 5,-7 26,0 5,7 0,26 -5,7 -26,0 -5,-7" fill="url(#goldGrad)" />
+    <circle cx="0" cy="0" r="3" fill="#ffffff" />
+  </g>
+</svg>
