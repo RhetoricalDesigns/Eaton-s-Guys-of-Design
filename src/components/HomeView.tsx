@@ -1,11 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
   ArrowRight,
   ArrowUpRight,
   Check,
+  ChevronLeft,
+  ChevronRight,
   Compass,
   ExternalLink,
   MessageCircle,
+  Pause,
+  Play,
   ShieldCheck,
   SlidersHorizontal,
   Sparkles,
@@ -109,6 +113,146 @@ export const HomeView: React.FC<HomeViewProps> = ({
 }) => {
   const [activeDisciplineIndex, setActiveDisciplineIndex] = useState(0);
 
+  // Hero Slider state & controls
+  const [currentSlide, setCurrentSlide] = useState(0);
+  const [isPaused, setIsPaused] = useState(false);
+  const touchStartXRef = useRef<number | null>(null);
+
+  const heroSlides = useMemo(
+    () => [
+      {
+        id: 'bespoke-atelier',
+        image:
+          settings.editorialImages?.heroAtelier || STUDIO_IMAGES.heroAtelier,
+        alt: "Eaton's Hermanus showroom vignette with restored gilt mirror, antique brassware, sculpture, and handcrafted timber chest",
+        kicker:
+          '22 Long St, Victoria Square · Hermanus · For the Love of Beautiful Things',
+        titlePrefix: 'Bespoke & Rustic ',
+        titleItalic: 'Exclusive Furniture',
+        description:
+          'Handmade timeless pieces from reclaimed vintage wood, custom steelwork, carpentry, handmade beaded art lighting, upholstery, curtaining, and antique restoration.',
+        primaryButton: {
+          label: 'Shop the Showroom',
+          action: () => onNavigate('shop'),
+        },
+        secondaryButton: {
+          label: 'Commission a Piece',
+          action: () => onNavigate('commissions'),
+        },
+      },
+      {
+        id: 'dining-suites',
+        image: STUDIO_IMAGES.trestleDiningSuite,
+        alt: 'Handcrafted solid timber dining table and artisanal chairs in Hermanus atelier',
+        kicker: 'Master Carpentry · Built to Order in Any Dimension',
+        titlePrefix: 'Solid Timber ',
+        titleItalic: 'Dining Suites',
+        description:
+          'Artisanal dining tables crafted from reclaimed vintage wood, French oak, and Oregon pine. Tailored to your exact entertaining dimensions.',
+        primaryButton: {
+          label: 'Explore Dining Tables',
+          action: () => onFilterCatalogue('Dining Tables'),
+        },
+        secondaryButton: {
+          label: 'Custom Size Spec',
+          action: () => onNavigate('commissions'),
+        },
+      },
+      {
+        id: 'daybeds-lounging',
+        image: STUDIO_IMAGES.linenDaybedCoffeeTable,
+        alt: "Linen daybed lounge and raw timber live-edge coffee table at Eaton's showroom",
+        kicker: 'Living & Lounging · Hermanus Atelier',
+        titlePrefix: 'Custom Daybeds & ',
+        titleItalic: 'Live-Edge Slabs',
+        description:
+          'Plush organic linen upholstery paired with sculptural live-edge timber tables. Designed for relaxed coastal living and enduring elegance.',
+        primaryButton: {
+          label: 'Explore Upholstery',
+          action: () => onFilterCatalogue('Upholstery & Softs'),
+        },
+        secondaryButton: {
+          label: 'Visit Showroom',
+          action: () => onNavigate('contact'),
+        },
+      },
+      {
+        id: 'steel-vitrines',
+        image: STUDIO_IMAGES.steelTimberVitrine,
+        alt: 'Architectural blackened steel and timber display vitrine handcrafted in Sandbaai workshop',
+        kicker: 'Forged Metalwork & Joinery · Sandbaai Workshop',
+        titlePrefix: 'Architectural ',
+        titleItalic: 'Steel & Vitrines',
+        description:
+          'Industrial forged iron frames, sliding glass barn doors, and reclaimed hardwood joinery. Custom storage and display architectural statements.',
+        primaryButton: {
+          label: 'Explore Metalwork',
+          action: () => onFilterCatalogue('Cabinets & Storage'),
+        },
+        secondaryButton: {
+          label: 'Commission Custom Steel',
+          action: () => onNavigate('commissions'),
+        },
+      },
+      {
+        id: 'beaded-chandeliers',
+        image: STUDIO_IMAGES.beadedChandelierDark,
+        alt: 'Handmade wooden beads strung into art chandelier lighting creating a warm earthy glow',
+        kicker: 'Feature Art Lighting · Hand-Strung Wooden Beads',
+        titlePrefix: 'Handmade Beaded ',
+        titleItalic: 'Art Chandeliers',
+        description:
+          'Handcrafted wooden beads individually strung into cascading statement chandeliers, casting a rich, organic warm glow across your interior.',
+        primaryButton: {
+          label: 'Explore Lighting',
+          action: () => onFilterCatalogue('Chandeliers & Lighting'),
+        },
+        secondaryButton: {
+          label: 'Inquire Custom Drops',
+          action: () => onNavigate('contact'),
+        },
+      },
+    ],
+    [settings.editorialImages?.heroAtelier, onNavigate, onFilterCatalogue]
+  );
+
+  const nextSlide = useCallback(() => {
+    setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+  }, [heroSlides.length]);
+
+  const prevSlide = useCallback(() => {
+    setCurrentSlide(
+      (prev) => (prev - 1 + heroSlides.length) % heroSlides.length
+    );
+  }, [heroSlides.length]);
+
+  const goToSlide = useCallback((index: number) => {
+    setCurrentSlide(index);
+  }, []);
+
+  useEffect(() => {
+    if (isPaused) return;
+    const interval = setInterval(() => {
+      setCurrentSlide((prev) => (prev + 1) % heroSlides.length);
+    }, 6000);
+    return () => clearInterval(interval);
+  }, [isPaused, heroSlides.length]);
+
+  const handleTouchStart = (e: React.TouchEvent) => {
+    touchStartXRef.current = e.touches[0].clientX;
+  };
+
+  const handleTouchEnd = (e: React.TouchEvent) => {
+    if (touchStartXRef.current === null) return;
+    const diff = e.changedTouches[0].clientX - touchStartXRef.current;
+    if (diff > 50) {
+      prevSlide();
+    } else if (diff < -50) {
+      nextSlide();
+    }
+    touchStartXRef.current = null;
+  };
+
   // Bespoke Commission & Timber Estimator state
   const [pieceType, setPieceType] = useState<string>(PIECE_TYPES[0].label);
   const [timberMaterial, setTimberMaterial] = useState<string>(
@@ -166,52 +310,160 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="bg-white">
-      {/* 1. FULL-BLEED HIGH-RESOLUTION HERO BANNER */}
-      <section className="relative w-full min-h-[560px] lg:min-h-[680px] flex items-end overflow-hidden bg-[#1c1b19]">
-        <img
-          src={
-            settings.editorialImages?.heroAtelier || STUDIO_IMAGES.heroAtelier
-          }
-          alt="Eaton's Hermanus showroom vignette with restored gilt mirror, antique brassware, sculpture, and handcrafted timber chest"
-          referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-[center_48%] block"
-        />
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/15" />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
+      {/* 1. FULL-BLEED HIGH-RESOLUTION HERO SLIDER */}
+      <section
+        className="relative w-full min-h-[580px] sm:min-h-[620px] lg:min-h-[700px] flex items-end overflow-hidden bg-[#1c1b19] select-none"
+        onMouseEnter={() => setIsPaused(true)}
+        onMouseLeave={() => setIsPaused(false)}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        aria-roledescription="carousel"
+        aria-label="Eaton's featured showcase"
+      >
+        {/* Background slide images with subtle crossfade & gentle zoom */}
+        {heroSlides.map((slide, index) => {
+          const isActive = index === currentSlide;
+          return (
+            <div
+              key={slide.id}
+              className={`absolute inset-0 transition-opacity duration-1000 ease-in-out ${
+                isActive ? 'opacity-100 z-0' : 'opacity-0 pointer-events-none z-0'
+              }`}
+              aria-hidden={!isActive}
+            >
+              <img
+                src={slide.image}
+                alt={slide.alt}
+                referrerPolicy="no-referrer"
+                className={`w-full h-full object-cover object-[center_48%] block transition-transform duration-[8000ms] ease-out ${
+                  isActive ? 'scale-100' : 'scale-105'
+                }`}
+              />
+            </div>
+          );
+        })}
 
-        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-20">
+        {/* Multi-directional high-contrast gradients for flawless legibility across screen sizes */}
+        <div className="absolute inset-0 bg-gradient-to-r from-black/85 via-black/55 to-black/25 pointer-events-none z-1" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-black/20 pointer-events-none z-1" />
+
+        {/* Previous / Next Arrow Controls */}
+        <button
+          type="button"
+          onClick={prevSlide}
+          aria-label="Previous slide"
+          className="absolute left-3 sm:left-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/40 hover:bg-black/70 border border-white/25 text-white flex items-center justify-center backdrop-blur-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-lg focus:outline-none focus:ring-2 focus:ring-white/80"
+        >
+          <ChevronLeft className="w-5 h-5 sm:w-6 sm:h-6" />
+        </button>
+
+        <button
+          type="button"
+          onClick={nextSlide}
+          aria-label="Next slide"
+          className="absolute right-3 sm:right-6 top-1/2 -translate-y-1/2 z-20 w-11 h-11 sm:w-12 sm:h-12 rounded-full bg-black/40 hover:bg-black/70 border border-white/25 text-white flex items-center justify-center backdrop-blur-sm transition-all duration-200 hover:scale-105 active:scale-95 cursor-pointer shadow-lg focus:outline-none focus:ring-2 focus:ring-white/80"
+        >
+          <ChevronRight className="w-5 h-5 sm:w-6 sm:h-6" />
+        </button>
+
+        {/* Content Container */}
+        <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 pt-20 pb-12 sm:pb-14 lg:py-20">
           <div className="max-w-2xl text-white">
-            <p className="text-[11px] uppercase tracking-[0.2em] text-white/85 font-medium">
-              22 Long St, Victoria Square · Hermanus · For the Love of Beautiful Things
+            <p className="text-[11px] uppercase tracking-[0.2em] text-white/85 font-medium transition-all duration-500">
+              {heroSlides[currentSlide].kicker}
             </p>
 
-            <h1 className="font-serif text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.03] text-white mt-3 [text-wrap:balance]">
-              Bespoke &amp; Rustic{' '}
-              <span className="italic font-normal">Exclusive Furniture</span>
+            <h1 className="font-serif text-[clamp(2.5rem,5vw,4.5rem)] leading-[1.03] text-white mt-3 [text-wrap:balance]">
+              {heroSlides[currentSlide].titlePrefix}
+              <span className="italic font-normal">
+                {heroSlides[currentSlide].titleItalic}
+              </span>
             </h1>
 
-            <p className="mt-4 text-sm sm:text-base leading-relaxed text-white/90 max-w-xl">
-              Handmade timeless pieces from reclaimed vintage wood, custom
-              steelwork, carpentry, handmade beaded art lighting, upholstery,
-              curtaining, and antique restoration.
+            <p className="mt-4 text-sm sm:text-base leading-relaxed text-white/90 max-w-xl min-h-[48px]">
+              {heroSlides[currentSlide].description}
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
               <button
                 type="button"
-                onClick={() => onNavigate('shop')}
-                className="inline-flex items-center gap-2 px-7 py-3.5 bg-white hover:bg-[#f6f4f0] text-[#1c1b19] text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+                onClick={heroSlides[currentSlide].primaryButton.action}
+                className="inline-flex items-center gap-2 px-7 py-3.5 bg-white hover:bg-[#f6f4f0] text-[#1c1b19] text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap shadow-md hover:shadow-lg"
               >
-                <span>Shop the Showroom</span>
+                <span>{heroSlides[currentSlide].primaryButton.label}</span>
                 <ArrowRight className="w-4 h-4" />
               </button>
 
               <button
                 type="button"
-                onClick={() => onNavigate('commissions')}
-                className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/80 bg-black/25 hover:bg-white hover:text-[#1c1b19] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap"
+                onClick={heroSlides[currentSlide].secondaryButton.action}
+                className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/80 bg-black/25 hover:bg-white hover:text-[#1c1b19] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap backdrop-blur-xs"
               >
-                <span>Commission a Piece</span>
+                <span>{heroSlides[currentSlide].secondaryButton.label}</span>
+              </button>
+            </div>
+          </div>
+
+          {/* Slider Controls Bar: Slide Counter, Indicators & Play/Pause */}
+          <div className="mt-10 sm:mt-12 pt-4 flex flex-wrap items-center justify-between gap-4 border-t border-white/15 text-white/85 text-xs">
+            {/* Slide Indicator Dots / Bars */}
+            <div
+              className="flex items-center gap-2"
+              role="tablist"
+              aria-label="Hero slider pagination"
+            >
+              {heroSlides.map((slide, index) => {
+                const isActive = index === currentSlide;
+                return (
+                  <button
+                    key={slide.id}
+                    type="button"
+                    role="tab"
+                    aria-selected={isActive}
+                    aria-label={`Go to slide ${index + 1}: ${slide.titlePrefix}${slide.titleItalic}`}
+                    onClick={() => goToSlide(index)}
+                    className={`group relative h-2 rounded-full transition-all duration-300 cursor-pointer focus:outline-none focus:ring-2 focus:ring-white/80 ${
+                      isActive
+                        ? 'w-10 bg-white'
+                        : 'w-3 bg-white/40 hover:bg-white/70'
+                    }`}
+                  />
+                );
+              })}
+            </div>
+
+            {/* Counter & Play/Pause Toggle */}
+            <div className="flex items-center gap-4 text-xs font-mono tracking-wider">
+              <span className="text-white font-medium">
+                0{currentSlide + 1}{' '}
+                <span className="text-white/40 font-normal">
+                  / 0{heroSlides.length}
+                </span>
+              </span>
+
+              <span className="text-white/30">|</span>
+
+              <button
+                type="button"
+                onClick={() => setIsPaused((prev) => !prev)}
+                aria-label={
+                  isPaused
+                    ? 'Resume hero slider autoplay'
+                    : 'Pause hero slider autoplay'
+                }
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded bg-black/30 hover:bg-black/50 border border-white/15 text-white/80 hover:text-white transition-colors cursor-pointer text-[11px]"
+              >
+                {isPaused ? (
+                  <>
+                    <Play className="w-3 h-3 fill-current" />
+                    <span className="font-sans">Play</span>
+                  </>
+                ) : (
+                  <>
+                    <Pause className="w-3 h-3 fill-current" />
+                    <span className="font-sans">Pause</span>
+                  </>
+                )}
               </button>
             </div>
           </div>
