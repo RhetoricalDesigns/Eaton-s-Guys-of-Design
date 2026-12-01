@@ -71,15 +71,13 @@ function createBlankProduct(defaultCategory: string): Product {
     publishStatus: 'Published',
     priceZar: 8500,
     dimensions: '1800mm × 900mm × 760mm',
-    materialsSummary: 'Handcrafted solid timber · Sandbaai studio finish',
+    materialsSummary: 'Handcrafted solid timber · Hermanus studio finish',
     finishSpec: 'Hand-rubbed matte wax & natural oil',
     shortSummary: '',
     provenanceStory: '',
     images: [],
     imageAlt: "Eaton's Guys of Design bespoke piece",
     featuredOnHome: false,
-    verifiedOnBobShop: true,
-    bobShopUrl: 'https://www.bobshop.co.za/',
     leadTime: '4–6 weeks workshop fabrication',
   };
 }
@@ -337,7 +335,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                       provenanceStory: e.target.value,
                     })
                   }
-                  placeholder="Describe timber provenance, Sandbaai workshop fabrication, joinery details, and story..."
+                  placeholder="Describe timber provenance, Hermanus workshop fabrication, joinery details, and story..."
                   className="w-full px-3.5 py-2.5 bg-[#f4efe5]/50 border border-[#d8d0c2] focus:border-[#173d31] focus:outline-none text-sm"
                 />
               </div>
@@ -499,7 +497,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                   type="url"
                   value={newImageUrlInput}
                   onChange={(e) => setNewImageUrlInput(e.target.value)}
-                  placeholder="Paste direct image URL (https://... or /src/assets/...)"
+                  placeholder="Paste direct image URL (https://... or /assets/facebook/...)"
                   className="flex-1 px-3.5 py-2 bg-[#f4efe5]/50 border border-[#d8d0c2] text-xs font-mono"
                 />
                 <button
@@ -572,7 +570,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
             </div>
           </div>
 
-          {/* Right Meta-Boxes (Publish, Pricing, Stock, Category, Bob Shop) */}
+          {/* Right Meta-Boxes (Publish, Pricing, Stock, Category) */}
           <div className="lg:col-span-4 space-y-6">
             {/* Publish Box */}
             <div className="bg-[#fffdf8] border border-[#d8d0c2] p-5 space-y-4">
@@ -781,43 +779,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
               </div>
             </div>
 
-            {/* Bob Shop Sync Meta-Box */}
-            <div className="bg-[#fffdf8] border border-[#d8d0c2] p-5 space-y-3">
-              <h3 className="font-serif text-lg text-[#1d211e] pb-2 border-b border-[#d8d0c2]">
-                Bob Shop Verification
-              </h3>
-              <label className="flex items-center gap-2.5 text-xs text-[#1d211e] cursor-pointer">
-                <input
-                  type="checkbox"
-                  checked={Boolean(editingProduct.verifiedOnBobShop)}
-                  onChange={(e) =>
-                    setEditingProduct({
-                      ...editingProduct,
-                      verifiedOnBobShop: e.target.checked,
-                    })
-                  }
-                  className="accent-[#173d31]"
-                />
-                <span>Display “Verified on Bob Shop” Badge</span>
-              </label>
-              <div>
-                <label className="block text-[11px] uppercase tracking-[0.12em] text-[#656a63] mb-1">
-                  Bob Shop Listing URL
-                </label>
-                <input
-                  type="url"
-                  value={editingProduct.bobShopUrl ?? ''}
-                  onChange={(e) =>
-                    setEditingProduct({
-                      ...editingProduct,
-                      bobShopUrl: e.target.value,
-                    })
-                  }
-                  placeholder={settings.bobShopStoreUrl}
-                  className="w-full px-3 py-2 bg-[#f4efe5]/50 border border-[#d8d0c2] text-xs font-mono"
-                />
-              </div>
-            </div>
+
           </div>
         </div>
       </form>
@@ -919,7 +881,6 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                 <th className="py-3 px-4 font-medium">Category</th>
                 <th className="py-3 px-4 font-medium text-right">Price</th>
                 <th className="py-3 px-4 font-medium">Stock</th>
-                <th className="py-3 px-4 font-medium">Bob Shop</th>
                 <th className="py-3 px-4 font-medium">Status</th>
                 <th className="py-3 px-4 font-medium text-right">Actions</th>
               </tr>
@@ -973,24 +934,7 @@ export const AdminProducts: React.FC<AdminProductsProps> = ({
                       Qty: {product.stockQty}
                     </span>
                   </td>
-                  <td className="py-3 px-4">
-                    <button
-                      type="button"
-                      onClick={() =>
-                        onSaveProduct({
-                          ...product,
-                          verifiedOnBobShop: !product.verifiedOnBobShop,
-                        })
-                      }
-                      className={`px-2.5 py-1 border text-[11px] cursor-pointer ${
-                        product.verifiedOnBobShop
-                          ? 'border-[#b47b32] text-[#b47b32] bg-[#fffdf8]'
-                          : 'border-[#d8d0c2] text-[#656a63]'
-                      }`}
-                    >
-                      {product.verifiedOnBobShop ? 'Synced' : 'Off'}
-                    </button>
-                  </td>
+
                   <td className="py-3 px-4">
                     <button
                       type="button"

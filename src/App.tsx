@@ -3,11 +3,12 @@
  * SPDX-License-Identifier: Apache-2.0
  */
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CartItem,
   CommissionConfig,
   DeliveryMethod,
+  EditorialImageKey,
   FormEventKey,
   LegalDocType,
   NotificationLogEntry,
@@ -23,20 +24,29 @@ import {
 import { formatZar } from './data/atelierData';
 import {
   dispatchOptionalWebhook,
+  dispatchWhatsappWebhook,
   getDefaultStudioState,
   loadStudioState,
   resolveRoutingNotification,
   saveStudioState,
   StudioPersistedState,
 } from './lib/studioStore';
+import {
+  applyDocumentSeo,
+  buildPageSeoMetadata,
+  buildRoutePath,
+  resolveRouteFromPathname,
+} from './lib/seo';
 import { Header } from './components/Header';
 import { HomeView } from './components/HomeView';
 import { ShowroomView } from './components/ShowroomView';
+import { CategoryView } from './components/CategoryView';
+import { ProductDetailView } from './components/ProductDetailView';
+import { CommissionsView } from './components/CommissionsView';
 import { AboutView } from './components/AboutView';
 import { CheckoutView } from './components/CheckoutView';
 import { ContactView } from './components/ContactView';
 import { CartDrawer } from './components/CartDrawer';
-import { ProductModal } from './components/ProductModal';
 import { Footer } from './components/Footer';
 import { LegalModal } from './components/LegalModal';
 import { PopiaBanner } from './components/PopiaBanner';
@@ -52,13 +62,19 @@ export default function App() {
     loadStudioState()
   );
 
-  const [currentView, setCurrentView] = useState<RouteView>('home');
-  const [catalogueCategory, setCatalogueCategory] =
-    useState<ProductCategory>('All Pieces');
+  const initialRoute = resolveRouteFromPathname(
+    typeof window !== 'undefined' ? window.location.pathname : '/',
+    studioState.products
+  );
+
+  const [currentView, setCurrentView] = useState<RouteView>(initialRoute.view);
+  const [catalogueCategory, setCatalogueCategory] = useState<ProductCategory>(
+    initialRoute.category || 'All Pieces'
+  );
   const [cartOpen, setCartOpen] = useState(false);
   const [driveArchiveOpen, setDriveArchiveOpen] = useState(false);
   const [inspectedProduct, setInspectedProduct] = useState<Product | null>(
-    null
+    initialRoute.product ?? null
   );
   const [activeLegalDoc, setActiveLegalDoc] = useState<LegalDocType>(null);
   const [prefilledCommission, setPrefilledCommission] =
@@ -103,6 +119,37 @@ export default function App() {
   }, [studioState]);
 
   useEffect(() => {
+    const meta = buildPageSeoMetadata({
+      view: currentView,
+      category: catalogueCategory,
+      product: inspectedProduct,
+      products: studioState.products,
+      settings: studioState.settings,
+    });
+    applyDocumentSeo(meta);
+  }, [
+    currentView,
+    catalogueCategory,
+    inspectedProduct,
+    studioState.products,
+    studioState.settings,
+  ]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      const next = resolveRouteFromPathname(
+        window.location.pathname,
+        studioState.products
+      );
+      setCurrentView(next.view);
+      if (next.category) setCatalogueCategory(next.category);
+      setInspectedProduct(next.product ?? null);
+    };
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, [studioState.products]);
+
+  useEffect(() => {
     try {
       localStorage.setItem(CART_STORAGE_KEY, JSON.stringify(cartItems));
     } catch {
@@ -118,13 +165,29 @@ export default function App() {
     }
   }, [deliveryMethod]);
 
-  const unreadNotifications = useMemo(
-    () => studioState.notifications.filter((n) => !n.read).length,
-    [studioState.notifications]
-  );
+  const pushRouteUrl = (
+    view: RouteView,
+    opts?: { category?: string; productId?: string }
+  ) => {
+    try {
+      const targetPath = buildRoutePath(view, opts);
+      if (window.location.pathname !== targetPath) {
+        window.history.pushState({}, '', targetPath);
+      }
+    } catch {
+      // Ignore history errors in restricted contexts
+    }
+  };
 
   const navigateTo = (view: RouteView, sectionId?: string) => {
     setCurrentView(view);
+    if (view !== 'product') {
+      setInspectedProduct(null);
+    }
+    pushRouteUrl(view, {
+      category: catalogueCategory,
+      productId: inspectedProduct?.id,
+    });
     if (sectionId) {
       setTimeout(() => {
         const el = document.getElementById(sectionId);
@@ -135,6 +198,13 @@ export default function App() {
     } else {
       window.scrollTo({ top: 0, behavior: 'smooth' });
     }
+  };
+
+  const handleOpenProductPage = (product: Product) => {
+    setInspectedProduct(product);
+    setCurrentView('product');
+    pushRouteUrl('product', { productId: product.id });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const dispatchNotification = (params: {
@@ -178,6 +248,25 @@ export default function App() {
             ...prev,
             notifications: prev.notifications.map((n) =>
               n.id === entry.id ? { ...n, webhookDispatched: true } : n
+            ),
+          }));
+        }
+      });
+    }
+
+    if (
+      entry.channelsTriggered?.whatsapp &&
+      studioState.settings.whatsappWebhookEndpoint?.trim()
+    ) {
+      void dispatchWhatsappWebhook(
+        studioState.settings.whatsappWebhookEndpoint,
+        entry
+      ).then((ok) => {
+        if (ok) {
+          setStudioState((prev) => ({
+            ...prev,
+            notifications: prev.notifications.map((n) =>
+              n.id === entry.id ? { ...n, whatsappWebhookDispatched: true } : n
             ),
           }));
         }
@@ -320,7 +409,39 @@ export default function App() {
       void dispatchOptionalWebhook(
         studioState.settings.webhookEndpoint,
         notificationEntry
-      );
+      ).then((ok) => {
+        if (ok) {
+          setStudioState((prev) => ({
+            ...prev,
+            notifications: prev.notifications.map((n) =>
+              n.id === notificationEntry.id
+                ? { ...n, webhookDispatched: true }
+                : n
+            ),
+          }));
+        }
+      });
+    }
+
+    if (
+      notificationEntry.channelsTriggered?.whatsapp &&
+      studioState.settings.whatsappWebhookEndpoint?.trim()
+    ) {
+      void dispatchWhatsappWebhook(
+        studioState.settings.whatsappWebhookEndpoint,
+        notificationEntry
+      ).then((ok) => {
+        if (ok) {
+          setStudioState((prev) => ({
+            ...prev,
+            notifications: prev.notifications.map((n) =>
+              n.id === notificationEntry.id
+                ? { ...n, whatsappWebhookDispatched: true }
+                : n
+            ),
+          }));
+        }
+      });
     }
 
     setCartItems([]);
@@ -366,8 +487,16 @@ export default function App() {
   };
 
   const handleFilterCatalogue = (category: ProductCategory) => {
+    if (category === 'All Pieces') {
+      setCatalogueCategory('All Pieces');
+      navigateTo('shop');
+      return;
+    }
     setCatalogueCategory(category);
-    navigateTo('shop');
+    setInspectedProduct(null);
+    setCurrentView('category');
+    pushRouteUrl('category', { category });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
   };
 
   const handleSendCommissionSpec = (spec: CommissionConfig) => {
@@ -390,6 +519,22 @@ export default function App() {
           imageSrc: objectUrl,
         };
       }),
+    }));
+  };
+
+  const handleAssignEditorialImage = (
+    slotKey: EditorialImageKey,
+    persistentDataUrl: string
+  ) => {
+    setStudioState((prev) => ({
+      ...prev,
+      settings: {
+        ...prev.settings,
+        editorialImages: {
+          ...(prev.settings.editorialImages ?? {}),
+          [slotKey]: persistentDataUrl,
+        },
+      },
     }));
   };
 
@@ -462,14 +607,19 @@ export default function App() {
       eventKey,
       formTypeLabel: rule?.label ?? 'Studio Test Notification',
       customerName: 'Studio Test Dispatch',
-      customerEmail: 'studio-test@eatonsguysofdesign.co.za',
-      customerPhone: '071 448 2218',
+      customerEmail: 'chriseaton344@gmail.com',
+      customerPhone: '+27 71 448 2218',
       orderId: eventKey === 'new_order' ? 'EGD-TEST' : undefined,
       totalZar: eventKey === 'new_order' ? 14500 : undefined,
       summary: `Test alert triggered from Admin Routing Hub for "${rule?.label ?? eventKey}".`,
       details: {
         TestTrigger: 'Manual test from Studio Admin Dashboard',
-        WebhookConfigured: studioState.settings.webhookEndpoint ? 'Yes' : 'No',
+        EmailWebhookConfigured: studioState.settings.webhookEndpoint
+          ? 'Yes'
+          : 'No',
+        WhatsAppWebhookConfigured: studioState.settings.whatsappWebhookEndpoint
+          ? 'Yes'
+          : 'No',
       },
     });
   };
@@ -509,32 +659,39 @@ export default function App() {
 
   if (currentView === 'admin') {
     return (
-      <AdminDashboard
-        products={studioState.products}
-        categories={studioState.categories}
-        orders={studioState.orders}
-        settings={studioState.settings}
-        recipients={studioState.recipients}
-        routingRules={studioState.routingRules}
-        notifications={studioState.notifications}
-        onSaveProduct={handleSaveProduct}
-        onDeleteProduct={handleDeleteProduct}
-        onDuplicateProduct={handleDuplicateProduct}
-        onAddCategory={handleAddCategory}
-        onUpdateOrder={handleUpdateOrder}
-        onSaveSettings={handleSaveSettings}
-        onSaveRecipients={handleSaveRecipients}
-        onSaveRoutingRules={handleSaveRoutingRules}
-        onSendTestNotification={handleSendTestNotification}
-        onUpdateNotification={handleUpdateNotification}
-        onClearReadNotifications={handleClearReadNotifications}
-        onResetDemoData={handleResetDemoData}
-        onExitToStore={() => navigateTo('home')}
-        onViewProductOnStore={(product) => {
-          setCurrentView('shop');
-          setInspectedProduct(product);
-        }}
-      />
+      <>
+        <AdminDashboard
+          products={studioState.products}
+          categories={studioState.categories}
+          orders={studioState.orders}
+          settings={studioState.settings}
+          recipients={studioState.recipients}
+          routingRules={studioState.routingRules}
+          notifications={studioState.notifications}
+          onSaveProduct={handleSaveProduct}
+          onDeleteProduct={handleDeleteProduct}
+          onDuplicateProduct={handleDuplicateProduct}
+          onAddCategory={handleAddCategory}
+          onUpdateOrder={handleUpdateOrder}
+          onSaveSettings={handleSaveSettings}
+          onSaveRecipients={handleSaveRecipients}
+          onSaveRoutingRules={handleSaveRoutingRules}
+          onSendTestNotification={handleSendTestNotification}
+          onUpdateNotification={handleUpdateNotification}
+          onClearReadNotifications={handleClearReadNotifications}
+          onResetDemoData={handleResetDemoData}
+          onExitToStore={() => navigateTo('home')}
+          onViewProductOnStore={handleOpenProductPage}
+          onOpenDriveArchive={() => setDriveArchiveOpen(true)}
+        />
+        <DriveArchiveModal
+          isOpen={driveArchiveOpen}
+          onClose={() => setDriveArchiveOpen(false)}
+          catalogue={studioState.products}
+          onAssignDriveImage={handleAssignDriveImage}
+          onAssignEditorialImage={handleAssignEditorialImage}
+        />
+      </>
     );
   }
 
@@ -542,9 +699,11 @@ export default function App() {
     <div className="min-h-screen flex flex-col bg-white text-[#1c1b19]">
       <Header
         currentView={currentView}
+        activeCategory={catalogueCategory}
+        categories={studioState.categories}
         onNavigate={navigateTo}
+        onSelectCategory={handleFilterCatalogue}
         cartCount={cartCount}
-        unreadNotifications={unreadNotifications}
         storeName={studioState.settings.storeName}
         onOpenCart={() => setCartOpen(true)}
       />
@@ -555,7 +714,7 @@ export default function App() {
             catalogue={studioState.products}
             settings={studioState.settings}
             onNavigate={navigateTo}
-            onInspectProduct={setInspectedProduct}
+            onInspectProduct={handleOpenProductPage}
             onAddToCart={handleAddToCart}
             onFilterCatalogue={handleFilterCatalogue}
             onSendCommissionSpec={handleSendCommissionSpec}
@@ -569,13 +728,52 @@ export default function App() {
             catalogue={studioState.products}
             categories={studioState.categories}
             settings={studioState.settings}
-            onInspectProduct={setInspectedProduct}
+            onInspectProduct={handleOpenProductPage}
+            onSelectCategory={handleFilterCatalogue}
             onAddToCart={handleAddToCart}
             onOpenDriveArchive={() => setDriveArchiveOpen(true)}
           />
         )}
 
-        {currentView === 'about' && <AboutView onNavigate={navigateTo} />}
+        {currentView === 'category' && (
+          <CategoryView
+            key={catalogueCategory}
+            categoryName={catalogueCategory}
+            catalogue={studioState.products}
+            categories={studioState.categories}
+            settings={studioState.settings}
+            onNavigate={navigateTo}
+            onSelectCategory={handleFilterCatalogue}
+            onInspectProduct={handleOpenProductPage}
+            onAddToCart={handleAddToCart}
+          />
+        )}
+
+        {currentView === 'product' && inspectedProduct && (
+          <ProductDetailView
+            key={inspectedProduct.id}
+            product={inspectedProduct}
+            catalogue={studioState.products}
+            settings={studioState.settings}
+            onNavigate={navigateTo}
+            onSelectCategory={handleFilterCatalogue}
+            onInspectProduct={handleOpenProductPage}
+            onAddToCart={handleAddToCart}
+            onSubmitProductEnquiry={handleSubmitProductEnquiry}
+          />
+        )}
+
+        {currentView === 'commissions' && (
+          <CommissionsView
+            settings={studioState.settings}
+            onNavigate={navigateTo}
+            onSendCommissionSpec={handleSendCommissionSpec}
+          />
+        )}
+
+        {currentView === 'about' && (
+          <AboutView settings={studioState.settings} onNavigate={navigateTo} />
+        )}
 
         {currentView === 'checkout' && (
           <CheckoutView
@@ -600,7 +798,9 @@ export default function App() {
 
       <Footer
         settings={studioState.settings}
+        categories={studioState.categories}
         onNavigate={navigateTo}
+        onSelectCategory={handleFilterCatalogue}
         onOpenLegal={setActiveLegalDoc}
         onOpenDriveArchive={() => setDriveArchiveOpen(true)}
       />
@@ -618,19 +818,12 @@ export default function App() {
         onBrowseCatalogue={() => navigateTo('shop')}
       />
 
-      <ProductModal
-        product={inspectedProduct}
-        settings={studioState.settings}
-        onClose={() => setInspectedProduct(null)}
-        onAddToCart={handleAddToCart}
-        onSubmitProductEnquiry={handleSubmitProductEnquiry}
-      />
-
       <DriveArchiveModal
         isOpen={driveArchiveOpen}
         onClose={() => setDriveArchiveOpen(false)}
         catalogue={studioState.products}
         onAssignDriveImage={handleAssignDriveImage}
+        onAssignEditorialImage={handleAssignEditorialImage}
       />
 
       <LegalModal

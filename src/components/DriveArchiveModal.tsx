@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { User } from 'firebase/auth';
 import {
   Check,
@@ -8,11 +8,13 @@ import {
   Image as ImageIcon,
   LogOut,
   RefreshCw,
+  Sparkles,
   X,
 } from 'lucide-react';
 import {
   DriveFileItem,
   fetchDriveImageObjectUrl,
+  fetchDriveImagePersistentDataUrl,
   fetchDriveTextExcerpt,
   findEatonsFolders,
   googleSignIn,
@@ -20,13 +22,54 @@ import {
   listDriveFolderContents,
   logout,
 } from '../lib/googleDriveAuth';
-import { Product } from '../types';
+import { EditorialImageKey, Product } from '../types';
+
+export const EDITORIAL_SLOTS: {
+  key: EditorialImageKey;
+  label: string;
+  aspectHint: string;
+}[] = [
+  {
+    key: 'heroAtelier',
+    label: 'Home Hero Banner (Full-Width Lifestyle)',
+    aspectHint: 'Best with wide Landscape photo (16:9 / 3:2)',
+  },
+  {
+    key: 'craftsmanWorkshop',
+    label: 'Workshop & Heritage Editorial (Home + Studio & BBG)',
+    aspectHint: 'Best with Landscape workshop / bench / showroom photo',
+  },
+  {
+    key: 'tileDining',
+    label: 'Home Space Tile: Dining & Banquet + Timber Library',
+    aspectHint: 'Best with warm editorial dining / wood slab scene',
+  },
+  {
+    key: 'tileIslands',
+    label: 'Home Space Tile: Kitchen Islands + Ash Timber Card',
+    aspectHint: 'Best with interior kitchen island / carpentry photo',
+  },
+  {
+    key: 'tileDriftwood',
+    label: 'Home Space Tile: Driftwood & Sculpture',
+    aspectHint: 'Best with coastal driftwood / sculptural installation',
+  },
+  {
+    key: 'tileLighting',
+    label: 'Home Space Tile: Lighting & Forged Metal',
+    aspectHint: 'Best with wrought iron / chandelier / metalwork',
+  },
+];
 
 interface DriveArchiveModalProps {
   isOpen: boolean;
   onClose: () => void;
   catalogue: Product[];
-  onAssignDriveImage: (productId: string, objectUrl: string) => void;
+  onAssignDriveImage: (productId: string, persistentDataUrl: string) => void;
+  onAssignEditorialImage: (
+    slotKey: EditorialImageKey,
+    persistentDataUrl: string
+  ) => void;
 }
 
 export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
@@ -34,12 +77,14 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
   onClose,
   catalogue,
   onAssignDriveImage,
+  onAssignEditorialImage,
 }) => {
   const [needsAuth, setNeedsAuth] = useState(true);
   const [user, setUser] = useState<User | null>(null);
   const [token, setToken] = useState<string | null>(null);
   const [isLoggingIn, setIsLoggingIn] = useState(false);
   const [loading, setLoading] = useState(false);
+  const [savingFileId, setSavingFileId] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   const [folders, setFolders] = useState<DriveFileItem[]>([]);
@@ -47,10 +92,19 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
   const [folderHistory, setFolderHistory] = useState<DriveFileItem[]>([]);
   const [files, setFiles] = useState<DriveFileItem[]>([]);
   const [imageUrls, setImageUrls] = useState<Record<string, string>>({});
+  const [orientationFilter, setOrientationFilter] = useState<
+    'all' | 'landscape' | 'portrait'
+  >('all');
   const [selectedDocText, setSelectedDocText] = useState<{
     name: string;
     content: string;
   } | null>(null);
+
+  const [targetMode, setTargetMode] = useState<'editorial' | 'product'>(
+    'editorial'
+  );
+  const [targetEditorialSlot, setTargetEditorialSlot] =
+    useState<EditorialImageKey>('heroAtelier');
   const [targetProductId, setTargetProductId] = useState<string>(
     catalogue[0]?.id ?? ''
   );
@@ -90,18 +144,25 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
       setFolders(matchedFolders);
 
       if (matchedFolders.length === 0) {
-        setActiveFolder(null);
-        setFiles([]);
-        setErrorMsg(
-          'No Google Drive folder matching "Eaton" was found in this account.'
-        );
+        const rootFolder: DriveFileItem = {
+          id: 'root',
+          name: 'My Drive',
+          mimeType: 'application/vnd.google-apps.folder',
+        };
+        setActiveFolder(rootFolder);
+        setFolderHistory([rootFolder]);
+        await loadFolderItems(accessToken, 'root');
         return;
       }
 
       const preferred =
-        matchedFolders.find(
-          (f) => f.name.toLowerCase() === "eaton's" || f.name.toLowerCase() === 'eatons'
-        ) ?? matchedFolders[0];
+        matchedFolders.find((f) =>
+          f.name.toLowerCase().includes('eaton')
+        ) ??
+        matchedFolders.find((f) =>
+          f.name.toLowerCase().includes('client')
+        ) ??
+        matchedFolders[0];
 
       setActiveFolder(preferred);
       setFolderHistory([preferred]);
@@ -122,13 +183,13 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
       const items = await listDriveFolderContents(accessToken, folderId);
       setFiles(items);
 
-      // Hydrate image previews using authenticated Bearer fetch
+      // Hydrate previews for image files
       const imageFiles = items.filter((item) =>
         item.mimeType.startsWith('image/')
       );
       const nextMap: Record<string, string> = {};
       await Promise.all(
-        imageFiles.slice(0, 16).map(async (imgFile) => {
+        imageFiles.slice(0, 24).map(async (imgFile) => {
           try {
             const objUrl = await fetchDriveImageObjectUrl(
               accessToken,
@@ -163,7 +224,9 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
       }
     } catch (err: unknown) {
       const message =
-        err instanceof Error ? err.message : 'Google Sign-In was cancelled or failed.';
+        err instanceof Error
+          ? err.message
+          : 'Google Sign-In was cancelled or failed.';
       setErrorMsg(message);
     } finally {
       setIsLoggingIn(false);
@@ -190,6 +253,19 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
     await loadFolderItems(token, folder.id);
   };
 
+  const handleBrowseMyDriveRoot = async () => {
+    if (!token) return;
+    const rootFolder: DriveFileItem = {
+      id: 'root',
+      name: 'My Drive',
+      mimeType: 'application/vnd.google-apps.folder',
+    };
+    setActiveFolder(rootFolder);
+    setFolderHistory([rootFolder]);
+    setSelectedDocText(null);
+    await loadFolderItems(token, 'root');
+  };
+
   const handleBreadcrumbClick = async (index: number) => {
     if (!token) return;
     const target = folderHistory[index];
@@ -214,12 +290,32 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
     }
   };
 
-  const handleApplyImageToCatalogue = (fileId: string) => {
-    const objectUrl = imageUrls[fileId];
-    if (!objectUrl || !targetProductId) return;
-    onAssignDriveImage(targetProductId, objectUrl);
-    setAppliedFileId(fileId);
-    setTimeout(() => setAppliedFileId(null), 2200);
+  const handleApplyImage = async (fileId: string) => {
+    if (!token) return;
+    setSavingFileId(fileId);
+    setErrorMsg(null);
+    try {
+      const persistentUrl = await fetchDriveImagePersistentDataUrl(
+        token,
+        fileId,
+        targetMode === 'editorial' ? 1800 : 1200
+      );
+      if (targetMode === 'editorial') {
+        onAssignEditorialImage(targetEditorialSlot, persistentUrl);
+      } else if (targetProductId) {
+        onAssignDriveImage(targetProductId, persistentUrl);
+      }
+      setAppliedFileId(fileId);
+      setTimeout(() => setAppliedFileId(null), 2200);
+    } catch (err: unknown) {
+      setErrorMsg(
+        err instanceof Error
+          ? err.message
+          : 'Could not save selected Drive image.'
+      );
+    } finally {
+      setSavingFileId(null);
+    }
   };
 
   useEffect(() => {
@@ -228,6 +324,23 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isOpen, token]);
+
+  const visibleFiles = useMemo(() => {
+    if (orientationFilter === 'all') return files;
+    return files.filter((f) => {
+      if (f.mimeType === 'application/vnd.google-apps.folder') return true;
+      if (!f.mimeType.startsWith('image/')) return false;
+      const w = f.imageMediaMetadata?.width ?? 0;
+      const h = f.imageMediaMetadata?.height ?? 0;
+      if (!w || !h) return true;
+      if (orientationFilter === 'landscape') return w >= h;
+      return h > w;
+    });
+  }, [files, orientationFilter]);
+
+  const activeSlotMeta = EDITORIAL_SLOTS.find(
+    (s) => s.key === targetEditorialSlot
+  );
 
   if (!isOpen) return null;
 
@@ -248,13 +361,13 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
         <div className="px-6 py-5 border-b border-[#e6e2da] flex items-center justify-between gap-4 bg-[#f6f4f0]">
           <div>
             <p className="text-[11px] uppercase tracking-[0.16em] text-[#9c6b43] font-medium">
-              Google Drive Studio Archive
+              Google Drive Studio Archive · /Client Folders/Eaton’s
             </p>
             <h2
               id="drive-archive-title"
               className="font-serif text-2xl sm:text-3xl text-[#1c1b19] mt-0.5"
             >
-              Browse Your “Eaton’s” Drive Folder
+              Replace Stock Photos From Google Drive
             </h2>
           </div>
 
@@ -291,14 +404,17 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
           {needsAuth ? (
             <div className="py-10 text-center max-w-lg mx-auto space-y-5">
               <p className="font-serif text-3xl text-[#1d211e]">
-                Connect Your Google Drive Portfolio
+                Connect Your Google Drive Folder
               </p>
               <p className="text-sm leading-relaxed text-[#656a63]">
-                Sign in with Google to read your{' '}
-                <span className="font-medium text-[#1d211e]">“Eaton’s”</span>{' '}
-                Drive folder directly in the studio. You can inspect project
-                notes, view original workshop photography, and assign real
-                photos straight onto any piece in the Showroom Catalogue.
+                Sign in with Google to browse{' '}
+                <span className="font-medium text-[#1d211e]">
+                  /Client Folders/Eaton’s
+                </span>{' '}
+                directly in the browser. We’ll detect image orientation and
+                resolution so you can drop the best wide showroom &amp; workshop
+                photos straight into your Hero Banner, Workshop Story, and
+                Collection Tiles.
               </p>
 
               <div className="pt-2 flex justify-center">
@@ -345,16 +461,98 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
               </div>
             </div>
           ) : (
-            <div className="space-y-6">
-              {/* Top Bar: Connected account + Target showroom assignment */}
-              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-5 border-b border-[#d8d0c2]">
-                <div className="space-y-1">
-                  <p className="text-xs text-[#656a63]">
-                    Connected as{' '}
-                    <span className="font-medium text-[#1d211e]">
-                      {user?.email}
+            <div className="space-y-5">
+              {/* Top Assignment Controls */}
+              <div className="p-4 bg-[#f4efe5] border border-[#d8d0c2] space-y-3">
+                <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-[11px] uppercase tracking-[0.14em] text-[#b47b32] font-medium">
+                      Assign Mode:
                     </span>
+                    <button
+                      type="button"
+                      onClick={() => setTargetMode('editorial')}
+                      className={`px-3 py-1.5 text-xs font-medium border cursor-pointer ${
+                        targetMode === 'editorial'
+                          ? 'bg-[#173d31] text-white border-[#173d31]'
+                          : 'bg-white text-[#1d211e] border-[#d8d0c2]'
+                      }`}
+                    >
+                      Site &amp; Editorial Stock Slots (Non-Product)
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setTargetMode('product')}
+                      className={`px-3 py-1.5 text-xs font-medium border cursor-pointer ${
+                        targetMode === 'product'
+                          ? 'bg-[#173d31] text-white border-[#173d31]'
+                          : 'bg-white text-[#1d211e] border-[#d8d0c2]'
+                      }`}
+                    >
+                      Showroom Product Pieces
+                    </button>
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-2">
+                    {targetMode === 'editorial' ? (
+                      <select
+                        value={targetEditorialSlot}
+                        onChange={(e) =>
+                          setTargetEditorialSlot(
+                            e.target.value as EditorialImageKey
+                          )
+                        }
+                        className="px-3 py-2 bg-white border border-[#d8d0c2] text-xs text-[#1d211e] max-w-sm"
+                      >
+                        {EDITORIAL_SLOTS.map((slot) => (
+                          <option key={slot.key} value={slot.key}>
+                            {slot.label}
+                          </option>
+                        ))}
+                      </select>
+                    ) : (
+                      <select
+                        value={targetProductId}
+                        onChange={(e) => setTargetProductId(e.target.value)}
+                        className="px-3 py-2 bg-white border border-[#d8d0c2] text-xs text-[#1d211e] max-w-sm"
+                      >
+                        {catalogue.map((p) => (
+                          <option key={p.id} value={p.id}>
+                            {p.sku} · {p.title}
+                          </option>
+                        ))}
+                      </select>
+                    )}
+                  </div>
+                </div>
+
+                {targetMode === 'editorial' && activeSlotMeta && (
+                  <p className="text-[11px] text-[#656a63] flex items-center gap-1.5">
+                    <Sparkles className="w-3.5 h-3.5 text-[#b47b32]" />
+                    <span>{activeSlotMeta.aspectHint}</span>
                   </p>
+                )}
+              </div>
+
+              {/* Navigation & Orientation Filter Bar */}
+              <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-4 pb-4 border-b border-[#d8d0c2]">
+                <div className="space-y-1">
+                  <div className="flex flex-wrap items-center gap-2 text-xs text-[#656a63]">
+                    <span>
+                      Connected as{' '}
+                      <span className="font-medium text-[#1d211e]">
+                        {user?.email}
+                      </span>
+                    </span>
+                    <span>·</span>
+                    <button
+                      type="button"
+                      onClick={handleBrowseMyDriveRoot}
+                      className="text-[#173d31] hover:underline cursor-pointer"
+                    >
+                      Browse My Drive Root
+                    </button>
+                  </div>
                   {folderHistory.length > 0 && (
                     <div className="flex flex-wrap items-center gap-1.5 text-xs">
                       {folderHistory.map((crumb, idx) => (
@@ -373,27 +571,36 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                   )}
                 </div>
 
-                <div className="flex flex-wrap items-center gap-3">
-                  <label className="text-xs text-[#656a63]">
-                    Apply selected photo to:
-                  </label>
-                  <select
-                    value={targetProductId}
-                    onChange={(e) => setTargetProductId(e.target.value)}
-                    className="px-3 py-2 bg-[#f4efe5] border border-[#d8d0c2] text-xs text-[#1d211e] max-w-xs"
-                  >
-                    {catalogue.map((p) => (
-                      <option key={p.id} value={p.id}>
-                        {p.sku} · {p.title}
-                      </option>
-                    ))}
-                  </select>
+                <div className="flex flex-wrap items-center gap-2">
+                  {(
+                    [
+                      { id: 'all', label: 'All Files' },
+                      { id: 'landscape', label: 'Landscape (Hero / Workshop)' },
+                      { id: 'portrait', label: 'Portrait (Collection Tiles)' },
+                    ] as const
+                  ).map((filter) => (
+                    <button
+                      key={filter.id}
+                      type="button"
+                      onClick={() => setOrientationFilter(filter.id)}
+                      className={`px-2.5 py-1.5 text-[11px] border cursor-pointer ${
+                        orientationFilter === filter.id
+                          ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
+                          : 'bg-white text-[#656a63] border-[#d8d0c2] hover:text-[#1c1b19]'
+                      }`}
+                    >
+                      {filter.label}
+                    </button>
+                  ))}
+
                   <button
                     type="button"
                     onClick={() =>
-                      token && activeFolder && loadFolderItems(token, activeFolder.id)
+                      token &&
+                      activeFolder &&
+                      loadFolderItems(token, activeFolder.id)
                     }
-                    className="inline-flex items-center gap-1.5 px-3 py-2 border border-[#d8d0c2] text-xs text-[#1d211e] hover:border-[#173d31] cursor-pointer"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#d8d0c2] text-xs text-[#1d211e] hover:border-[#173d31] cursor-pointer"
                   >
                     <RefreshCw className="w-3.5 h-3.5" />
                     <span>Refresh</span>
@@ -401,10 +608,10 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                 </div>
               </div>
 
-              {/* Matched Eaton folders switcher if multiple exist */}
-              {folders.length > 1 && (
+              {/* Matched Eaton / Client folders switcher */}
+              {folders.length > 0 && (
                 <div className="flex flex-wrap items-center gap-2 text-xs">
-                  <span className="text-[#656a63]">Matched Drive folders:</span>
+                  <span className="text-[#656a63]">Quick folders:</span>
                   {folders.map((folder) => (
                     <button
                       key={folder.id}
@@ -455,14 +662,15 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
               )}
 
               {/* Files Grid */}
-              {!loading && files.length === 0 && !errorMsg && (
+              {!loading && visibleFiles.length === 0 && !errorMsg && (
                 <p className="text-sm text-[#656a63] py-6">
-                  This folder currently contains no visible files.
+                  No matching files in this view. Try opening a subfolder or
+                  switching orientation filter.
                 </p>
               )}
 
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
-                {files.map((file) => {
+                {visibleFiles.map((file) => {
                   const isFolder =
                     file.mimeType === 'application/vnd.google-apps.folder';
                   const isImage = file.mimeType.startsWith('image/');
@@ -470,6 +678,10 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                     file.mimeType === 'application/vnd.google-apps.document' ||
                     file.mimeType.startsWith('text/');
                   const previewUrl = imageUrls[file.id];
+                  const w = file.imageMediaMetadata?.width;
+                  const h = file.imageMediaMetadata?.height;
+                  const isLandscape = w && h ? w >= h : false;
+                  const isHighResHero = w && h ? w >= 1200 && w > h : false;
 
                   return (
                     <div
@@ -478,7 +690,7 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                     >
                       <div>
                         {isImage && (
-                          <div className="aspect-[4/3] bg-[#ebe4d7] border border-[#d8d0c2] overflow-hidden mb-3 flex items-center justify-center">
+                          <div className="relative aspect-[4/3] bg-[#ebe4d7] border border-[#d8d0c2] overflow-hidden mb-3 flex items-center justify-center">
                             {previewUrl ? (
                               <img
                                 src={previewUrl}
@@ -488,6 +700,16 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                               />
                             ) : (
                               <ImageIcon className="w-6 h-6 text-[#656a63]" />
+                            )}
+                            {w && h && (
+                              <span className="absolute bottom-2 left-2 px-2 py-0.5 bg-[#1c1b19]/80 text-white font-mono text-[10px]">
+                                {w}×{h}{' '}
+                                {isHighResHero
+                                  ? '· Hero Fit'
+                                  : isLandscape
+                                    ? '· Landscape'
+                                    : '· Portrait'}
+                              </span>
                             )}
                           </div>
                         )}
@@ -505,7 +727,9 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                               {file.name}
                             </p>
                             <p className="text-[11px] font-mono text-[#656a63] truncate">
-                              {isFolder ? 'Folder' : file.mimeType.split('/').pop()}
+                              {isFolder
+                                ? 'Folder'
+                                : file.mimeType.split('/').pop()}
                             </p>
                           </div>
                         </div>
@@ -525,14 +749,19 @@ export const DriveArchiveModal: React.FC<DriveArchiveModalProps> = ({
                         {isImage && previewUrl && (
                           <button
                             type="button"
-                            onClick={() => handleApplyImageToCatalogue(file.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#173d31] hover:bg-[#245444] text-[#fffdf8] text-xs font-medium cursor-pointer"
+                            disabled={savingFileId === file.id}
+                            onClick={() => handleApplyImage(file.id)}
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-[#173d31] hover:bg-[#245444] text-[#fffdf8] text-xs font-medium cursor-pointer disabled:opacity-60"
                           >
                             {appliedFileId === file.id ? (
                               <>
                                 <Check className="w-3.5 h-3.5" />
-                                <span>Applied</span>
+                                <span>Saved to Site</span>
                               </>
+                            ) : savingFileId === file.id ? (
+                              <span>Saving...</span>
+                            ) : targetMode === 'editorial' ? (
+                              <span>Use on Selected Site Slot</span>
                             ) : (
                               <span>Use on Catalogue Piece</span>
                             )}

@@ -47,7 +47,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   }[] = [
     {
       id: 'pickup',
-      label: settings.freePickupLabel || 'Showroom Pickup (98 Bergsig St)',
+      label:
+        settings.freePickupLabel ||
+        'Showroom Pickup (22 Long St, Victoria Square)',
       costText: 'Free',
     },
     {

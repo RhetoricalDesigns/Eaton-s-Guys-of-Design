@@ -207,7 +207,7 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                         </p>
                         <p className="text-[11px] text-[#656a63]">
                           {order.fulfillmentType === 'pickup'
-                            ? 'Bergsig Pickup'
+                            ? 'Showroom Pickup'
                             : 'Delivery'}
                         </p>
                       </td>
@@ -252,29 +252,49 @@ export const AdminOverview: React.FC<AdminOverviewProps> = ({
                 No notifications logged yet.
               </p>
             ) : (
-              recentNotifications.map((entry) => (
-                <button
-                  key={entry.id}
-                  type="button"
-                  onClick={() => onSelectTab('routing')}
-                  className="w-full p-4 text-left hover:bg-[#f4efe5]/60 transition-colors cursor-pointer block"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[11px]">
-                    <span className="uppercase tracking-[0.12em] text-[#b47b32] font-medium">
-                      {entry.formTypeLabel}
-                    </span>
-                    <span className="font-mono text-[#656a63]">
-                      {entry.read ? 'Read' : 'Unread'}
-                    </span>
-                  </div>
-                  <p className="font-medium text-sm text-[#1d211e] mt-1">
-                    {entry.resolvedSubject}
-                  </p>
-                  <p className="text-xs text-[#656a63] mt-1 line-clamp-2">
-                    Routed to: {entry.routedToEmails.join(', ')}
-                  </p>
-                </button>
-              ))
+              recentNotifications.map((entry) => {
+                const whatsappTargets = (entry.routedToWhatsApp ?? [])
+                  .map((w) => w.phone)
+                  .join(', ');
+                return (
+                  <button
+                    key={entry.id}
+                    type="button"
+                    onClick={() => onSelectTab('routing')}
+                    className="w-full p-4 text-left hover:bg-[#f4efe5]/60 transition-colors cursor-pointer block"
+                  >
+                    <div className="flex items-center justify-between gap-2 text-[11px]">
+                      <span className="uppercase tracking-[0.12em] text-[#b47b32] font-medium">
+                        {entry.formTypeLabel}
+                      </span>
+                      <div className="flex items-center gap-1.5 font-mono text-[10px]">
+                        {(entry.channelsTriggered?.email ??
+                          entry.routedToEmails.length > 0) && (
+                          <span className="px-1.5 py-0.5 border border-[#d8d0c2] bg-white text-[#173d31]">
+                            Email
+                          </span>
+                        )}
+                        {(entry.channelsTriggered?.whatsapp ??
+                          (entry.routedToWhatsApp?.length ?? 0) > 0) && (
+                          <span className="px-1.5 py-0.5 border border-[#d8d0c2] bg-white text-[#173d31]">
+                            WhatsApp
+                          </span>
+                        )}
+                        <span className="text-[#656a63]">
+                          {entry.read ? 'Read' : 'Unread'}
+                        </span>
+                      </div>
+                    </div>
+                    <p className="font-medium text-sm text-[#1d211e] mt-1">
+                      {entry.resolvedSubject}
+                    </p>
+                    <p className="text-xs text-[#656a63] mt-1 line-clamp-1">
+                      Email: {entry.routedToEmails.join(', ') || 'Disabled'}
+                      {whatsappTargets ? ` · WA: ${whatsappTargets}` : ''}
+                    </p>
+                  </button>
+                );
+              })
             )}
           </div>
         </section>

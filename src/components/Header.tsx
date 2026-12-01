@@ -1,38 +1,64 @@
 import React, { useState } from 'react';
-import { LayoutDashboard, Menu, ShoppingBag, X } from 'lucide-react';
-import { RouteView } from '../types';
+import {
+  ChevronDown,
+  Menu,
+  ShoppingBag,
+  X,
+} from 'lucide-react';
+import { ProductCategory, RouteView } from '../types';
+import { CATEGORY_SEO_PROFILES } from '../data/categorySeoData';
 
 interface HeaderProps {
   currentView: RouteView;
+  activeCategory?: ProductCategory;
+  categories?: string[];
   onNavigate: (view: RouteView, sectionId?: string) => void;
+  onSelectCategory?: (category: ProductCategory) => void;
   cartCount: number;
-  unreadNotifications?: number;
   storeName?: string;
   onOpenCart: () => void;
 }
 
-const NAV_ITEMS: { label: string; view: RouteView; sectionId?: string }[] = [
+const NAV_ITEMS: { label: string; view: RouteView }[] = [
   { label: 'Home', view: 'home' },
-  { label: 'Shop Online', view: 'shop' },
-  { label: 'Collections', view: 'home', sectionId: 'collections-grid' },
-  { label: 'Bespoke', view: 'home', sectionId: 'commission-estimator' },
-  { label: 'Studio & BBG', view: 'about' },
+  { label: 'Showroom', view: 'shop' },
+  { label: 'Commissions', view: 'commissions' },
+  { label: 'About', view: 'about' },
   { label: 'Contact', view: 'contact' },
 ];
 
 export const Header: React.FC<HeaderProps> = ({
   currentView,
+  activeCategory,
+  categories,
   onNavigate,
+  onSelectCategory,
   cartCount,
-  unreadNotifications = 0,
   storeName = 'Eaton’s Guys of Design',
   onOpenCart,
 }) => {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [collectionsOpen, setCollectionsOpen] = useState(false);
+
+  const categoryList =
+    categories && categories.length > 0
+      ? categories
+      : CATEGORY_SEO_PROFILES.map((p) => p.categoryName);
 
   const handleNavClick = (view: RouteView, sectionId?: string) => {
     setMobileMenuOpen(false);
+    setCollectionsOpen(false);
     onNavigate(view, sectionId);
+  };
+
+  const handleCategoryClick = (category: ProductCategory) => {
+    setMobileMenuOpen(false);
+    setCollectionsOpen(false);
+    if (onSelectCategory) {
+      onSelectCategory(category);
+    } else {
+      onNavigate('category');
+    }
   };
 
   return (
@@ -53,13 +79,84 @@ export const Header: React.FC<HeaderProps> = ({
             aria-label="Primary navigation"
             className="hidden lg:flex items-center gap-6 text-[13px] font-medium tracking-wide text-[#6e6a63]"
           >
-            {NAV_ITEMS.map((item) => {
-              const isActive = currentView === item.view && !item.sectionId;
+            {NAV_ITEMS.slice(0, 2).map((item) => {
+              const isActive = currentView === item.view;
               return (
                 <button
                   key={item.label}
                   type="button"
-                  onClick={() => handleNavClick(item.view, item.sectionId)}
+                  onClick={() => handleNavClick(item.view)}
+                  className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1c1b19] ${
+                    isActive
+                      ? 'text-[#1c1b19] border-[#1c1b19]'
+                      : 'border-transparent hover:text-[#1c1b19] hover:border-[#9c6b43]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              );
+            })}
+
+            {/* Collections Dropdown (All 6 Bespoke SEO Categories) */}
+            <div
+              className="relative"
+              onMouseEnter={() => setCollectionsOpen(true)}
+              onMouseLeave={() => setCollectionsOpen(false)}
+            >
+              <button
+                type="button"
+                aria-expanded={collectionsOpen}
+                onClick={() => setCollectionsOpen((prev) => !prev)}
+                className={`inline-flex items-center gap-1 whitespace-nowrap shrink-0 py-1 border-b transition-colors duration-150 cursor-pointer ${
+                  currentView === 'category'
+                    ? 'text-[#1c1b19] border-[#1c1b19]'
+                    : 'border-transparent hover:text-[#1c1b19] hover:border-[#9c6b43]'
+                }`}
+              >
+                <span>Collections</span>
+                <ChevronDown className="w-3.5 h-3.5" aria-hidden="true" />
+              </button>
+
+              {collectionsOpen && (
+                <div className="absolute left-0 top-full pt-2 w-72 z-50">
+                  <div className="bg-white border border-[#e6e2da] shadow-lg p-2 divide-y divide-[#e6e2da]/60">
+                    {categoryList.map((cat) => {
+                      const isCatActive =
+                        currentView === 'category' && activeCategory === cat;
+                      return (
+                        <button
+                          key={cat}
+                          type="button"
+                          onClick={() => handleCategoryClick(cat)}
+                          className={`w-full px-3.5 py-2.5 text-left text-xs transition-colors cursor-pointer block ${
+                            isCatActive
+                              ? 'bg-[#f6f4f0] text-[#1c1b19] font-medium'
+                              : 'text-[#6e6a63] hover:bg-[#f6f4f0] hover:text-[#1c1b19]'
+                          }`}
+                        >
+                          {cat}
+                        </button>
+                      );
+                    })}
+                    <button
+                      type="button"
+                      onClick={() => handleNavClick('shop')}
+                      className="w-full px-3.5 py-2.5 text-left text-[11px] uppercase tracking-[0.14em] text-[#9c6b43] hover:bg-[#f6f4f0] font-medium cursor-pointer block"
+                    >
+                      View All Showroom Pieces →
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {NAV_ITEMS.slice(2).map((item) => {
+              const isActive = currentView === item.view;
+              return (
+                <button
+                  key={item.label}
+                  type="button"
+                  onClick={() => handleNavClick(item.view)}
                   className={`whitespace-nowrap shrink-0 py-1 border-b transition-colors duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#1c1b19] ${
                     isActive
                       ? 'text-[#1c1b19] border-[#1c1b19]'
@@ -72,22 +169,8 @@ export const Header: React.FC<HeaderProps> = ({
             })}
           </nav>
 
-          {/* Zone 3: Studio Dashboard & Shopping Bag */}
+          {/* Zone 3: Shopping Bag */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => handleNavClick('admin')}
-              className="hidden sm:inline-flex items-center gap-1.5 px-3 py-2 border border-[#e6e2da] bg-[#f6f4f0] hover:border-[#1c1b19] text-[#1c1b19] text-xs font-medium tracking-wide whitespace-nowrap shrink-0 transition-colors duration-150 cursor-pointer"
-            >
-              <LayoutDashboard className="w-3.5 h-3.5 text-[#9c6b43]" aria-hidden="true" />
-              <span>Studio Dashboard</span>
-              {unreadNotifications > 0 && (
-                <span className="font-mono text-[11px] text-[#9c6b43] tabular-nums">
-                  ({unreadNotifications})
-                </span>
-              )}
-            </button>
-
             <button
               type="button"
               onClick={onOpenCart}
@@ -128,7 +211,7 @@ export const Header: React.FC<HeaderProps> = ({
             className="fixed inset-0 bg-[#1c1b19]/40 backdrop-blur-xs"
             onClick={() => setMobileMenuOpen(false)}
           />
-          <div className="relative z-10 w-80 max-w-[85vw] bg-white border-r border-[#e6e2da] h-full flex flex-col justify-between p-6">
+          <div className="relative z-10 w-80 max-w-[85vw] bg-white border-r border-[#e6e2da] h-full flex flex-col justify-between p-6 overflow-y-auto">
             <div>
               <div className="flex items-center justify-between pb-5 border-b border-[#e6e2da]">
                 <span className="font-serif text-xl text-[#1c1b19]">
@@ -143,35 +226,44 @@ export const Header: React.FC<HeaderProps> = ({
                   <X className="w-5 h-5" />
                 </button>
               </div>
-              <div className="mt-6 flex flex-col divide-y divide-[#e6e2da]">
+              <div className="mt-5 flex flex-col divide-y divide-[#e6e2da]">
                 {NAV_ITEMS.map((item) => (
                   <button
                     key={item.label}
                     type="button"
-                    onClick={() => handleNavClick(item.view, item.sectionId)}
-                    className="py-4 text-left font-serif text-2xl text-[#1c1b19] hover:text-[#9c6b43] transition-colors cursor-pointer"
+                    onClick={() => handleNavClick(item.view)}
+                    className="py-3.5 text-left font-serif text-2xl text-[#1c1b19] hover:text-[#9c6b43] transition-colors cursor-pointer"
                   >
                     {item.label}
                   </button>
                 ))}
-                <button
-                  type="button"
-                  onClick={() => handleNavClick('admin')}
-                  className="py-4 text-left font-serif text-2xl text-[#9c6b43] hover:text-[#1c1b19] transition-colors cursor-pointer flex items-center justify-between"
-                >
-                  <span>Studio Dashboard</span>
-                  {unreadNotifications > 0 && (
-                    <span className="font-mono text-xs bg-[#1c1b19] text-white px-2 py-0.5">
-                      {unreadNotifications}
-                    </span>
-                  )}
-                </button>
+
+                <div className="py-3.5 space-y-2">
+                  <p className="text-[10px] uppercase tracking-[0.16em] text-[#9c6b43] font-medium">
+                    Collections (Hermanus)
+                  </p>
+                  <div className="flex flex-col gap-1.5 pl-1">
+                    {categoryList.map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => handleCategoryClick(cat)}
+                        className="py-1 text-left text-xs text-[#6e6a63] hover:text-[#1c1b19] cursor-pointer"
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
               </div>
             </div>
             <div className="pt-6 border-t border-[#e6e2da] text-xs text-[#6e6a63] space-y-1">
-              <p className="font-medium text-[#1c1b19]">98 Bergsig Street</p>
-              <p>Sandbaai Industria, Hermanus, 7200</p>
-              <p className="font-mono pt-1">071 448 2218</p>
+              <p className="font-medium text-[#1c1b19]">
+                22 Long St, Victoria Square
+              </p>
+              <p>Hermanus, 7200 · Workshop & showroom in Sandbaai</p>
+              <p className="font-mono pt-1">+27 71 448 2218 / +27 73 885 7402</p>
             </div>
           </div>
         </div>

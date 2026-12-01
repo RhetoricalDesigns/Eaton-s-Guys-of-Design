@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { Download, Search, X } from 'lucide-react';
+import { Download, Mail, MessageCircle, Search, X } from 'lucide-react';
 import {
   OrderRecord,
   OrderStatus,
@@ -7,7 +7,11 @@ import {
   StoreSettings,
 } from '../../types';
 import { formatZar } from '../../data/atelierData';
-import { ordersToCsv } from '../../lib/studioStore';
+import {
+  buildCustomerOrderMailtoHref,
+  buildCustomerOrderWhatsappHref,
+  ordersToCsv,
+} from '../../lib/studioStore';
 
 interface AdminOrdersProps {
   orders: OrderRecord[];
@@ -192,7 +196,7 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
                       </td>
                       <td className="py-3 px-4 text-[#656a63]">
                         {order.fulfillmentType === 'pickup'
-                          ? 'Bergsig Pickup'
+                          ? 'Showroom Pickup'
                           : 'Courier'}
                       </td>
                       <td className="py-3 px-4">
@@ -349,7 +353,7 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
 
               <div>
                 <label className="block text-[11px] uppercase tracking-[0.12em] text-[#656a63] mb-1">
-                  Internal Sandbaai Studio Notes
+                  Internal Studio Notes
                 </label>
                 <textarea
                   rows={3}
@@ -363,6 +367,31 @@ export const AdminOrders: React.FC<AdminOrdersProps> = ({
                   placeholder="Timber batch, wax cure date, courier waybill..."
                   className="w-full px-3 py-2 bg-[#f4efe5]/50 border border-[#d8d0c2] text-xs"
                 />
+              </div>
+
+              {/* Client Alert Actions (WhatsApp + Email) */}
+              <div className="pt-4 border-t border-[#d8d0c2] space-y-2">
+                <p className="text-[11px] uppercase tracking-[0.12em] text-[#656a63]">
+                  Notify Client of Order Status
+                </p>
+                <div className="flex flex-wrap gap-2.5">
+                  <a
+                    href={buildCustomerOrderWhatsappHref(selectedOrder, settings)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 bg-[#173d31] hover:bg-[#245444] text-[#fffdf8] text-xs font-medium"
+                  >
+                    <MessageCircle className="w-3.5 h-3.5" />
+                    <span>WhatsApp Status Update</span>
+                  </a>
+                  <a
+                    href={buildCustomerOrderMailtoHref(selectedOrder, settings)}
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 border border-[#d8d0c2] bg-white hover:border-[#173d31] text-xs font-medium text-[#1d211e]"
+                  >
+                    <Mail className="w-3.5 h-3.5 text-[#b47b32]" />
+                    <span>Email Status Update</span>
+                  </a>
+                </div>
               </div>
             </div>
           )}

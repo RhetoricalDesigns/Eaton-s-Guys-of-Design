@@ -6,6 +6,7 @@ import {
   ExternalLink,
   LayoutDashboard,
   Lock,
+  LogOut,
   Menu,
   Package,
   RotateCcw,
@@ -27,7 +28,7 @@ import { AdminProducts } from './AdminProducts';
 import { AdminOrders } from './AdminOrders';
 import { AdminSettings } from './AdminSettings';
 import { AdminRoutingHub } from './AdminRoutingHub';
-import { buildMailtoHref } from '../../lib/studioStore';
+import { buildMailtoHref, buildWhatsappHref } from '../../lib/studioStore';
 
 interface AdminDashboardProps {
   products: Product[];
@@ -51,6 +52,7 @@ interface AdminDashboardProps {
   onResetDemoData: () => void;
   onExitToStore: () => void;
   onViewProductOnStore: (product: Product) => void;
+  onOpenDriveArchive?: () => void;
 }
 
 const SIDEBAR_ITEMS: {
@@ -87,6 +89,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   onResetDemoData,
   onExitToStore,
   onViewProductOnStore,
+  onOpenDriveArchive,
 }) => {
   const [activeTab, setActiveTab] = useState<AdminTab>('overview');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -97,10 +100,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   );
   const [confirmReset, setConfirmReset] = useState(false);
 
-  // Optional Studio Passcode Gate
-  const [pinUnlocked, setPinUnlocked] = useState<boolean>(
-    !settings.adminPinEnabled
-  );
+  const STUDIO_SESSION_KEY = 'eatons_studio_session_v1';
+
+  // Studio Login Session Gate
+  const [pinUnlocked, setPinUnlocked] = useState<boolean>(() => {
+    if (!settings.adminPinEnabled) return true;
+    try {
+      return sessionStorage.getItem(STUDIO_SESSION_KEY) === 'true';
+    } catch {
+      return false;
+    }
+  });
+  const [studioEmail, setStudioEmail] = useState('chriseaton344@gmail.com');
   const [pinInput, setPinInput] = useState('');
   const [pinError, setPinError] = useState(false);
 
@@ -109,6 +120,17 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
   const handleTabSwitch = (tab: AdminTab) => {
     setActiveTab(tab);
     setMobileNavOpen(false);
+  };
+
+  const handleSignOut = () => {
+    try {
+      sessionStorage.removeItem(STUDIO_SESSION_KEY);
+    } catch {
+      // Ignore storage errors
+    }
+    setPinUnlocked(false);
+    setPinInput('');
+    onExitToStore();
   };
 
   if (settings.adminPinEnabled && !pinUnlocked) {
@@ -122,15 +144,25 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
                 {settings.storeName}
               </p>
               <h1 className="font-serif text-2xl text-[#1d211e]">
-                Studio Dashboard Passcode
+                Studio Member Login
               </h1>
             </div>
           </div>
+
+          <p className="text-xs leading-relaxed text-[#656a63]">
+            Private access for Chris Eaton, Brad Greeff, and authorised studio
+            staff at 22 Long St, Victoria Square, Hermanus.
+          </p>
 
           <form
             onSubmit={(e) => {
               e.preventDefault();
               if (pinInput.trim() === settings.adminPinCode) {
+                try {
+                  sessionStorage.setItem(STUDIO_SESSION_KEY, 'true');
+                } catch {
+                  // Ignore storage errors
+                }
                 setPinUnlocked(true);
                 setPinError(false);
               } else {
@@ -141,27 +173,45 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           >
             <div>
               <label className="block text-xs uppercase tracking-[0.12em] text-[#656a63] mb-1.5">
-                Enter Studio PIN
+                Studio Email
+              </label>
+              <input
+                type="email"
+                required
+                value={studioEmail}
+                onChange={(e) => setStudioEmail(e.target.value)}
+                placeholder="chriseaton344@gmail.com"
+                className="w-full px-4 py-2.5 bg-[#f4efe5]/60 border border-[#d8d0c2] text-sm text-[#1d211e] focus:border-[#173d31] focus:outline-none"
+              />
+            </div>
+
+            <div>
+              <label className="block text-xs uppercase tracking-[0.12em] text-[#656a63] mb-1.5">
+                Studio Passcode
               </label>
               <input
                 type="password"
+                required
                 value={pinInput}
-                onChange={(e) => setPinInput(e.target.value)}
+                onChange={(e) => {
+                  setPinInput(e.target.value);
+                  if (pinError) setPinError(false);
+                }}
                 placeholder="••••"
                 className="w-full px-4 py-3 bg-[#f4efe5]/60 border border-[#d8d0c2] font-mono text-base tracking-widest focus:border-[#173d31] focus:outline-none"
               />
               {pinError && (
                 <p className="text-xs text-[#b47b32] mt-1.5">
-                  Incorrect passcode. Check Store Settings or enter configured PIN.
+                  Incorrect studio passcode. Please try again.
                 </p>
               )}
             </div>
-            <div className="flex items-center gap-3">
+            <div className="flex items-center gap-3 pt-1">
               <button
                 type="submit"
                 className="flex-1 py-3 bg-[#173d31] hover:bg-[#245444] text-[#fffdf8] text-xs font-medium cursor-pointer"
               >
-                Unlock Studio Dashboard
+                Sign In to Studio
               </button>
               <button
                 type="button"
@@ -259,8 +309,8 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
           </nav>
         </div>
 
-        {/* Bottom Store Link */}
-        <div className="p-3 border-t border-white/15">
+        {/* Bottom Store & Sign Out Links */}
+        <div className="p-3 border-t border-white/15 space-y-2">
           <button
             type="button"
             onClick={onExitToStore}
@@ -271,6 +321,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <span className="whitespace-nowrap">View Live Store</span>
             )}
           </button>
+          {settings.adminPinEnabled && (
+            <button
+              type="button"
+              onClick={handleSignOut}
+              className="w-full flex items-center justify-center gap-2 px-3 py-2 text-xs text-[#f4efe5]/75 hover:text-white transition-colors cursor-pointer"
+            >
+              <LogOut className="w-3.5 h-3.5 shrink-0" />
+              {!sidebarCollapsed && (
+                <span className="whitespace-nowrap">Sign Out</span>
+              )}
+            </button>
+          )}
         </div>
       </aside>
 
@@ -406,6 +468,18 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               <span>Live Store</span>
               <ExternalLink className="w-3.5 h-3.5" />
             </button>
+
+            {settings.adminPinEnabled && (
+              <button
+                type="button"
+                onClick={handleSignOut}
+                title="Lock and sign out of Studio Dashboard"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 border border-[#d8d0c2] bg-white hover:border-[#b47b32] text-xs text-[#656a63] hover:text-[#1d211e] cursor-pointer whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Sign Out</span>
+              </button>
+            )}
           </div>
         </header>
 
@@ -460,6 +534,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
             <AdminSettings
               settings={settings}
               onSaveSettings={onSaveSettings}
+              onOpenDriveArchive={onOpenDriveArchive}
             />
           )}
 
@@ -475,6 +550,7 @@ export const AdminDashboard: React.FC<AdminDashboardProps> = ({
               onUpdateNotification={onUpdateNotification}
               onClearReadNotifications={onClearReadNotifications}
               buildMailtoHref={buildMailtoHref}
+              buildWhatsappHref={buildWhatsappHref}
             />
           )}
         </main>

@@ -1,6 +1,9 @@
 export type RouteView =
   | 'home'
   | 'shop'
+  | 'category'
+  | 'product'
+  | 'commissions'
   | 'about'
   | 'checkout'
   | 'contact'
@@ -58,8 +61,6 @@ export interface Product {
   plateKey?: PlateVisualKey;
   imageAlt: string;
   featuredOnHome?: boolean;
-  verifiedOnBobShop?: boolean;
-  bobShopUrl?: string;
   leadTime: string;
 }
 
@@ -126,6 +127,14 @@ export interface OrderRecord {
   internalNotes?: string;
 }
 
+export type EditorialImageKey =
+  | 'heroAtelier'
+  | 'craftsmanWorkshop'
+  | 'tileDining'
+  | 'tileIslands'
+  | 'tileDriftwood'
+  | 'tileLighting';
+
 export interface StoreSettings {
   storeName: string;
   tradingAlias: string;
@@ -142,11 +151,15 @@ export interface StoreSettings {
   yocoMerchantLabel: string;
   eftBankInstructions: string;
   cashDepositInstructions: string;
-  bobShopStoreUrl: string;
-  bobShopDefaultSync: boolean;
   webhookEndpoint: string;
+  emailAlertsEnabled: boolean;
+  whatsappAlertsEnabled: boolean;
+  primaryWhatsappNumber: string;
+  secondaryWhatsappNumber: string;
+  whatsappWebhookEndpoint: string;
   adminPinEnabled: boolean;
   adminPinCode: string;
+  editorialImages?: Partial<Record<EditorialImageKey, string>>;
 }
 
 export interface RecipientEmail {
@@ -154,6 +167,9 @@ export interface RecipientEmail {
   name: string;
   role: string;
   email: string;
+  whatsappNumber?: string;
+  emailEnabled?: boolean;
+  whatsappEnabled?: boolean;
   enabled: boolean;
 }
 
@@ -176,6 +192,11 @@ export interface RoutingRule {
   whatsappSummary: boolean;
 }
 
+export interface NotificationWhatsAppTarget {
+  name: string;
+  phone: string;
+}
+
 export interface NotificationLogEntry {
   id: string;
   createdAt: string;
@@ -186,12 +207,22 @@ export interface NotificationLogEntry {
   customerPhone?: string;
   routedToEmails: string[];
   routedCcEmails: string[];
+  routedToWhatsApp?: NotificationWhatsAppTarget[];
+  channelsTriggered?: {
+    email: boolean;
+    whatsapp: boolean;
+    dashboardBadge: boolean;
+  };
+  whatsappMessage?: string;
   resolvedSubject: string;
   payloadSummary: string;
   payloadDetails: Record<string, string>;
   read: boolean;
   resolved: boolean;
   webhookDispatched?: boolean;
+  whatsappWebhookDispatched?: boolean;
+  emailDispatchedAt?: string;
+  whatsappDispatchedAt?: string;
 }
 
 export interface CommissionConfig {

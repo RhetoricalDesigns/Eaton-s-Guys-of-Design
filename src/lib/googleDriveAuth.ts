@@ -31,6 +31,10 @@ export interface DriveFileItem {
   modifiedTime?: string;
   size?: string;
   description?: string;
+  imageMediaMetadata?: {
+    width?: number;
+    height?: number;
+  };
 }
 
 export const initAuth = (
@@ -83,13 +87,13 @@ export async function findEatonsFolders(
   accessToken: string
 ): Promise<DriveFileItem[]> {
   const query = encodeURIComponent(
-    "mimeType = 'application/vnd.google-apps.folder' and trashed = false and name contains 'Eaton'"
+    "mimeType = 'application/vnd.google-apps.folder' and trashed = false and (name contains 'Eaton' or name contains 'Client')"
   );
   const fields = encodeURIComponent(
     'files(id, name, mimeType, modifiedTime, webViewLink)'
   );
   const res = await fetch(
-    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&orderBy=modifiedTime desc&pageSize=20`,
+    `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&orderBy=modifiedTime desc&pageSize=30`,
     {
       headers: { Authorization: `Bearer ${accessToken}` },
     }
@@ -109,7 +113,7 @@ export async function listDriveFolderContents(
     `'${folderId}' in parents and trashed = false`
   );
   const fields = encodeURIComponent(
-    'files(id, name, mimeType, thumbnailLink, webViewLink, modifiedTime, size, description)'
+    'files(id, name, mimeType, thumbnailLink, webViewLink, modifiedTime, size, description, imageMediaMetadata(width,height))'
   );
   const res = await fetch(
     `https://www.googleapis.com/drive/v3/files?q=${query}&fields=${fields}&orderBy=folder,name&pageSize=100`,
@@ -139,6 +143,53 @@ export async function fetchDriveImageObjectUrl(
   }
   const blob = await res.blob();
   return URL.createObjectURL(blob);
+}
+
+export async function fetchDriveImagePersistentDataUrl(
+  accessToken: string,
+  fileId: string,
+  maxDimension = 1600
+): Promise<string> {
+  const res = await fetch(
+    `https://www.googleapis.com/drive/v3/files/${fileId}?alt=media`,
+    {
+      headers: { Authorization: `Bearer ${accessToken}` },
+    }
+  );
+  if (!res.ok) {
+    throw new Error(`Failed to fetch Drive image (${res.status})`);
+  }
+  const blob = await res.blob();
+
+  return await new Promise<string>((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onerror = () => reject(new Error('Failed to read image data.'));
+    reader.onload = () => {
+      const rawDataUrl = reader.result as string;
+      const img = new Image();
+      img.onload = () => {
+        const scale = Math.min(
+          1,
+          maxDimension / Math.max(img.width || 1, img.height || 1)
+        );
+        const w = Math.max(1, Math.round(img.width * scale));
+        const h = Math.max(1, Math.round(img.height * scale));
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        if (!ctx) {
+          resolve(rawDataUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, w, h);
+        resolve(canvas.toDataURL('image/jpeg', 0.84));
+      };
+      img.onerror = () => resolve(rawDataUrl);
+      img.src = rawDataUrl;
+    };
+    reader.readAsDataURL(blob);
+  });
 }
 
 export async function fetchDriveTextExcerpt(

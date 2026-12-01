@@ -130,11 +130,29 @@ export const ContactView: React.FC<ContactViewProps> = ({
                 </h2>
                 <p className="text-sm text-[#6e6a63] max-w-md mx-auto">
                   Thank you, {dispatchedEntry.customerName}. Your brief has been
-                  routed directly to{' '}
-                  <span className="font-mono text-xs text-[#1c1b19]">
-                    {dispatchedEntry.routedToEmails.join(', ')}
-                  </span>{' '}
-                  and recorded in our Studio Notification Hub.
+                  routed via{' '}
+                  {dispatchedEntry.routedToEmails.length > 0 && (
+                    <>
+                      email to{' '}
+                      <span className="font-mono text-xs text-[#1c1b19]">
+                        {dispatchedEntry.routedToEmails.join(', ')}
+                      </span>
+                    </>
+                  )}
+                  {dispatchedEntry.routedToEmails.length > 0 &&
+                    (dispatchedEntry.routedToWhatsApp?.length ?? 0) > 0 &&
+                    ' and '}
+                  {(dispatchedEntry.routedToWhatsApp?.length ?? 0) > 0 && (
+                    <>
+                      WhatsApp alert to{' '}
+                      <span className="font-mono text-xs text-[#1c1b19]">
+                        {dispatchedEntry.routedToWhatsApp
+                          ?.map((t) => `${t.name} (${t.phone})`)
+                          .join(', ')}
+                      </span>
+                    </>
+                  )}{' '}
+                  in our Studio Notification Hub.
                 </p>
                 <div className="pt-4 flex flex-wrap justify-center gap-3">
                   <a
@@ -243,7 +261,7 @@ export const ContactView: React.FC<ContactViewProps> = ({
                       required
                       value={clientPhone}
                       onChange={(e) => setClientPhone(e.target.value)}
-                      placeholder="071 000 0000"
+                      placeholder="+27 71 448 2218"
                       className="w-full px-3.5 py-2.5 bg-white border border-[#e6e2da] focus:border-[#1c1b19] focus:outline-none text-sm font-mono"
                     />
                   </div>
@@ -325,12 +343,15 @@ export const ContactView: React.FC<ContactViewProps> = ({
                   <MapPin className="w-4 h-4 text-[#9c6b43] shrink-0 mt-1" />
                   <div>
                     <p className="font-medium text-[#1c1b19]">
-                      Showroom & Workshop
+                      Address & Spaces
                     </p>
                     <p className="text-[#6e6a63] mt-0.5">
                       {STUDIO_CONTACT.streetAddress}
                     </p>
                     <p className="text-[#6e6a63]">{STUDIO_CONTACT.cityPostal}</p>
+                    <p className="text-xs text-[#9c6b43] mt-1">
+                      {STUDIO_CONTACT.spacesNote}
+                    </p>
                   </div>
                 </div>
 
@@ -340,37 +361,39 @@ export const ContactView: React.FC<ContactViewProps> = ({
                     <p className="font-medium text-[#1c1b19]">
                       Phone & WhatsApp
                     </p>
-                    <a
-                      href={STUDIO_CONTACT.whatsappUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-[#1c1b19] hover:text-[#9c6b43] underline underline-offset-4 mt-0.5 inline-block"
-                    >
-                      {STUDIO_CONTACT.phoneDisplay}
-                    </a>
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-1 font-mono">
+                      <a
+                        href={STUDIO_CONTACT.whatsappUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#1c1b19] hover:text-[#9c6b43] underline underline-offset-4"
+                      >
+                        {STUDIO_CONTACT.primaryPhoneDisplay}
+                      </a>
+                      <span className="text-[#6e6a63]">/</span>
+                      <a
+                        href={STUDIO_CONTACT.whatsappSecondaryUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="text-[#1c1b19] hover:text-[#9c6b43] underline underline-offset-4"
+                      >
+                        {STUDIO_CONTACT.secondaryPhoneDisplay}
+                      </a>
+                    </div>
                   </div>
                 </div>
 
                 <div className="flex items-start gap-3">
                   <Mail className="w-4 h-4 text-[#9c6b43] shrink-0 mt-1" />
-                  <div className="space-y-1.5">
-                    <p className="font-medium text-[#1c1b19]">Direct Emails</p>
+                  <div className="space-y-1">
+                    <p className="font-medium text-[#1c1b19]">Direct Email</p>
                     <p className="text-xs text-[#6e6a63]">
-                      Showroom & Commissions:{' '}
+                      Showroom, Commissions & Architectural Enquiries:{' '}
                       <a
                         href={`mailto:${STUDIO_CONTACT.chrisEmail}`}
-                        className="font-mono text-[#1c1b19] underline underline-offset-4"
+                        className="font-mono text-[#1c1b19] underline underline-offset-4 block mt-0.5"
                       >
                         {STUDIO_CONTACT.chrisEmail}
-                      </a>
-                    </p>
-                    <p className="text-xs text-[#6e6a63]">
-                      Architectural Design:{' '}
-                      <a
-                        href={`mailto:${STUDIO_CONTACT.bradEmail}`}
-                        className="font-mono text-[#1c1b19] underline underline-offset-4"
-                      >
-                        {STUDIO_CONTACT.bradEmail}
                       </a>
                     </p>
                   </div>
@@ -400,11 +423,11 @@ export const ContactView: React.FC<ContactViewProps> = ({
               </div>
             </div>
 
-            {/* Architectural Sandbaai Industria Map Card */}
+            {/* Architectural Victoria Square · Hermanus Map Card */}
             <div className="bg-[#1c1b19] text-white p-6 sm:p-8 space-y-4">
               <div className="flex items-center justify-between text-[11px] uppercase tracking-[0.16em] text-white/70">
-                <span>Sandbaai Industria · Hermanus</span>
-                <span className="font-mono">34°25′S · 19°11′E</span>
+                <span>Victoria Square · Hermanus</span>
+                <span className="font-mono">34°25′S · 19°14′E</span>
               </div>
 
               <svg
@@ -415,28 +438,28 @@ export const ContactView: React.FC<ContactViewProps> = ({
               >
                 <line x1="0" y1="36" x2="360" y2="36" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="2" />
                 <text x="16" y="28" fill="#ffffff" fillOpacity="0.6" fontSize="9" fontFamily="monospace">
-                  R43 · HERMANUS ARTERIAL
+                  MAIN ROAD · HERMANUS CENTRAL
                 </text>
                 <line x1="120" y1="36" x2="120" y2="150" stroke="#ffffff" strokeOpacity="0.25" strokeWidth="1.5" />
                 <line x1="60" y1="102" x2="320" y2="102" stroke="#c79569" strokeWidth="2" />
                 <text x="195" y="94" fill="#ffffff" fillOpacity="0.85" fontSize="9" fontFamily="monospace">
-                  BERGSIG STREET
+                  LONG STREET
                 </text>
                 <circle cx="242" cy="102" r="6" fill="#c79569" />
                 <circle cx="242" cy="102" r="12" stroke="#c79569" strokeOpacity="0.45" strokeWidth="1" />
                 <text x="242" y="128" textAnchor="middle" fill="#ffffff" fontSize="10" fontFamily="serif">
-                  98 Bergsig · Eaton’s Studio
+                  22 Long St · Victoria Square
                 </text>
               </svg>
 
               <p className="text-xs leading-relaxed text-white/75">
-                Turn off the R43 into Sandbaai Industria toward Bergsig Street.
-                Customer parking is directly outside our showroom & fabrication
-                bays.
+                Visit our primary gallery at 22 Long St, Victoria Square,
+                Hermanus, 7200 — with workshop and showroom presence in
+                Sandbaai.
               </p>
 
               <a
-                href="https://maps.google.com/?q=98+Bergsig+Street+Sandbaai+Hermanus+7200"
+                href="https://maps.google.com/?q=22+Long+St+Victoria+Square+Hermanus+7200"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-flex items-center justify-center w-full py-2.5 border border-[#c79569] text-xs font-medium text-white hover:bg-white/10 transition-colors"

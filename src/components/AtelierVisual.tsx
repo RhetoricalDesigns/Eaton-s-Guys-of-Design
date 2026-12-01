@@ -261,7 +261,7 @@ const ArchitecturalPlate: React.FC<{
               fontWeight="600"
               letterSpacing="6"
             >
-              98
+              22
             </text>
             <text
               x="160"
@@ -272,7 +272,7 @@ const ArchitecturalPlate: React.FC<{
               fontFamily="sans-serif"
               letterSpacing="3.5"
             >
-              BERGSIG · HERMANUS
+              LONG ST · HERMANUS
             </text>
             {/* Dimensions */}
             <line x1="54" y1="194" x2="266" y2="194" stroke="#b47b32" strokeWidth="1" />
@@ -287,7 +287,7 @@ const ArchitecturalPlate: React.FC<{
 
       {/* Bottom drafting stamp */}
       <div className="relative z-10 flex items-center justify-between text-[10px] font-mono text-[#656a63] border-t border-[#d8d0c2] pt-2">
-        <span>98 Bergsig St · Sandbaai</span>
+        <span>22 Long St · Victoria Square</span>
         <span>{dimensions ?? 'Custom Spec'}</span>
       </div>
     </div>
@@ -315,7 +315,9 @@ export const AtelierVisual: React.FC<AtelierVisualProps> = ({
   }
 
   return (
-    <div className={`relative overflow-hidden bg-[#ebe4d7] ${aspectClass} ${className}`}>
+    <div
+      className={`relative overflow-hidden bg-[#f6f4f0] ${aspectClass} ${className}`}
+    >
       {imageSrc && !imgFailed ? (
         <img
           src={imageSrc}

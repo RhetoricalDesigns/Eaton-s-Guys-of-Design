@@ -19,6 +19,7 @@ import {
   StoreSettings,
 } from '../types';
 import {
+  FACEBOOK_TIMELINE_HIGHLIGHTS,
   formatZar,
   STUDIO_CONTACT,
   STUDIO_DISCIPLINES,
@@ -61,34 +62,39 @@ const HARDWARE_FINISHES = [
 ] as const;
 
 const ROOM_COLLECTION_TILES: {
+  key: 'tileDining' | 'tileIslands' | 'tileDriftwood' | 'tileLighting';
   title: string;
   subtitle: string;
   category: ProductCategory;
   imageSrc: string;
 }[] = [
   {
-    title: 'Dining & Banquet Tables',
-    subtitle: 'Reclaimed church beams & solid oak',
+    key: 'tileDining',
+    title: 'Reclaimed Timber Tables',
+    subtitle: 'Tables built to order from reclaimed vintage wood',
     category: 'Bespoke Furniture',
-    imageSrc: STUDIO_IMAGES.churchTimberTable,
+    imageSrc: STUDIO_IMAGES.reclaimedSteelTable,
   },
   {
-    title: 'Kitchen Islands & Cabinetry',
-    subtitle: 'American Ash with forged brass pulls',
-    category: 'Bespoke Furniture',
-    imageSrc: STUDIO_IMAGES.ashKitchenIsland,
+    key: 'tileIslands',
+    title: 'Steelwork & Vitrine Cabinetry',
+    subtitle: 'Sliding-door steel vitrines & welded consoles',
+    category: 'Forged Metalwork',
+    imageSrc: STUDIO_IMAGES.steelTimberVitrine,
   },
   {
-    title: 'Driftwood & Sculpture',
-    subtitle: '400-year-old sandblasted coastal forms',
-    category: 'Sculpture & Driftwood',
-    imageSrc: STUDIO_IMAGES.driftwoodMonolith,
+    key: 'tileDriftwood',
+    title: 'Upholstery & Live-Edge Suites',
+    subtitle: 'Wood, steel & extensive showroom fabrics',
+    category: 'Upholstery',
+    imageSrc: STUDIO_IMAGES.linenDaybedCoffeeTable,
   },
   {
-    title: 'Lighting & Forged Metal',
-    subtitle: 'Ring chandeliers & hearth ironwork',
+    key: 'tileLighting',
+    title: 'Handmade Beaded Art Lighting',
+    subtitle: 'Hand-strung wood beads with a warm earthy glow',
     category: 'Chandeliers & Lighting',
-    imageSrc: STUDIO_IMAGES.forgedChandelier,
+    imageSrc: STUDIO_IMAGES.beadedChandelierDark,
   },
 ];
 
@@ -160,33 +166,34 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
   return (
     <div className="bg-white">
-      {/* 1. FULL-BLEED INCANDA-STYLE LIFESTYLE HERO BANNER */}
-      <section className="relative w-full min-h-[540px] lg:min-h-[650px] flex items-end overflow-hidden bg-[#1c1b19]">
+      {/* 1. FULL-BLEED HIGH-RESOLUTION HERO BANNER */}
+      <section className="relative w-full min-h-[560px] lg:min-h-[680px] flex items-end overflow-hidden bg-[#1c1b19]">
         <img
-          src={STUDIO_IMAGES.heroAtelier}
-          alt="Eaton's Guys of Design sunlit coastal showroom in Sandbaai, Hermanus"
+          src={
+            settings.editorialImages?.heroAtelier || STUDIO_IMAGES.heroAtelier
+          }
+          alt="Eaton's Hermanus showroom vignette with restored gilt mirror, antique brassware, sculpture, and handcrafted timber chest"
           referrerPolicy="no-referrer"
-          className="absolute inset-0 w-full h-full object-cover object-center"
+          className="absolute inset-0 w-full h-full object-cover object-[center_48%] block"
         />
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/35 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/45 to-black/15" />
+        <div className="absolute inset-0 bg-gradient-to-t from-black/65 via-transparent to-black/15" />
 
         <div className="relative z-10 w-full max-w-7xl mx-auto px-4 sm:px-8 py-14 lg:py-20">
           <div className="max-w-2xl text-white">
             <p className="text-[11px] uppercase tracking-[0.2em] text-white/85 font-medium">
-              Sandbaai Industria · Hermanus · Est. 2001
+              22 Long St, Victoria Square · Hermanus · For the Love of Beautiful Things
             </p>
 
             <h1 className="font-serif text-[clamp(2.75rem,5vw,4.5rem)] leading-[1.03] text-white mt-3 [text-wrap:balance]">
-              For The Love Of{' '}
-              <span className="italic font-normal">Beautiful Things</span>
+              Bespoke &amp; Rustic{' '}
+              <span className="italic font-normal">Exclusive Furniture</span>
             </h1>
 
             <p className="mt-4 text-sm sm:text-base leading-relaxed text-white/90 max-w-xl">
-              Handcrafted solid-timber furniture, forged architectural
-              metalwork, 400-year driftwood sculpture, and{' '}
-              <span className="italic">Top Billing</span>-featured BBG
-              architectural design—crafted under one roof by Chris Eaton and
-              Brad Greeff.
+              Handmade timeless pieces from reclaimed vintage wood, custom
+              steelwork, carpentry, handmade beaded art lighting, upholstery,
+              curtaining, and antique restoration.
             </p>
 
             <div className="mt-7 flex flex-wrap items-center gap-3.5">
@@ -201,7 +208,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               <button
                 type="button"
-                onClick={() => onNavigate('home', 'commission-estimator')}
+                onClick={() => onNavigate('commissions')}
                 className="inline-flex items-center gap-2 px-7 py-3.5 border border-white/80 bg-black/25 hover:bg-white hover:text-[#1c1b19] text-white text-xs sm:text-sm font-medium tracking-wide transition-colors cursor-pointer whitespace-nowrap"
               >
                 <span>Commission a Piece</span>
@@ -220,7 +227,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
               <p className="font-medium text-[#1c1b19]">
                 Handcrafted in Hermanus
               </p>
-              <p className="text-[#6e6a63]">98 Bergsig St, Sandbaai Industria</p>
+              <p className="text-[#6e6a63]">
+                22 Long St, Victoria Square · Workshop in Sandbaai
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -264,31 +273,34 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="text-center max-w-2xl mx-auto">
             <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
-              Shop by Space & Craft
+              Shop by Space &amp; Craft · Hermanus, South Africa
             </p>
             <h2 className="font-serif text-3xl sm:text-4xl lg:text-[2.75rem] text-[#1c1b19] mt-2">
-              Handcrafted Collections for Timeless Living
+              Handcrafted Rustic &amp; Exclusive Collections
             </h2>
             <p className="mt-3 text-sm text-[#6e6a63]">
-              No flat-packs. No shortcuts. Every piece is proportioned to order
-              or rescued from historic Western Cape timber.
+              No flat-packs. No shortcuts. Every singular piece is proportioned
+              to order or rescued from historic Western Cape timber.
             </p>
           </div>
 
           <div className="mt-10 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-            {ROOM_COLLECTION_TILES.map((tile) => (
-              <button
-                key={tile.title}
-                type="button"
-                onClick={() => onFilterCatalogue(tile.category)}
-                className="group relative aspect-[3/4] overflow-hidden bg-[#f6f4f0] text-left cursor-pointer"
-              >
-                <img
-                  src={tile.imageSrc}
-                  alt={tile.title}
-                  referrerPolicy="no-referrer"
-                  className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
-                />
+            {ROOM_COLLECTION_TILES.map((tile) => {
+              const resolvedTileSrc =
+                settings.editorialImages?.[tile.key] || tile.imageSrc;
+              return (
+                <button
+                  key={tile.title}
+                  type="button"
+                  onClick={() => onFilterCatalogue(tile.category)}
+                  className="group relative aspect-[3/4] overflow-hidden bg-[#f6f4f0] text-left cursor-pointer"
+                >
+                  <img
+                    src={resolvedTileSrc}
+                    alt={tile.title}
+                    referrerPolicy="no-referrer"
+                    className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.04]"
+                  />
                 <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent" />
                 <div className="absolute inset-x-0 bottom-0 p-6 text-white">
                   <h3 className="font-serif text-2xl leading-snug">
@@ -299,9 +311,10 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     <span>Explore</span>
                     <ArrowRight className="w-3 h-3" />
                   </span>
-                </div>
-              </button>
-            ))}
+                  </div>
+                </button>
+              );
+            })}
           </div>
         </div>
       </section>
@@ -320,15 +333,6 @@ export const HomeView: React.FC<HomeViewProps> = ({
             </div>
 
             <div className="flex flex-wrap items-center gap-6">
-              <a
-                href={settings.bobShopStoreUrl || STUDIO_CONTACT.bobShopUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 text-xs font-medium text-[#6e6a63] hover:text-[#1c1b19] transition-colors"
-              >
-                <span>Also Verified on Bob Shop</span>
-                <ExternalLink className="w-3.5 h-3.5 text-[#9c6b43]" />
-              </a>
               <button
                 type="button"
                 onClick={() => onNavigate('shop')}
@@ -358,7 +362,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                       sku={product.sku}
                       dimensions={product.dimensions}
                       title={product.title}
-                      aspectClass="aspect-[4/3]"
+                      aspectClass="aspect-[4/5]"
                     />
                   </button>
 
@@ -431,27 +435,30 @@ export const HomeView: React.FC<HomeViewProps> = ({
         <div className="max-w-7xl mx-auto px-4 sm:px-8 py-16 lg:py-24 space-y-16">
           {/* Split 1: Re-Imagined by Eaton's */}
           <div className="grid grid-cols-1 lg:grid-cols-12 gap-10 lg:gap-14 items-center">
-            <div className="lg:col-span-6 aspect-[16/11] bg-white overflow-hidden">
+            <div className="lg:col-span-6 aspect-[4/5] sm:aspect-[5/4] bg-white overflow-hidden">
               <img
-                src={STUDIO_IMAGES.craftsmanWorkshop}
-                alt="Chris Eaton woodworking bench and timber slabs in Sandbaai, Hermanus"
+                src={
+                  settings.editorialImages?.craftsmanWorkshop ||
+                  STUDIO_IMAGES.linenDaybedCoffeeTable
+                }
+                alt="Eaton's Hermanus bespoke wood, steel, and tailored linen upholstery suite"
                 referrerPolicy="no-referrer"
                 className="w-full h-full object-cover"
               />
             </div>
             <div className="lg:col-span-6 space-y-5">
               <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
-                Curated & Re-Imagined by Eaton’s
+                For the Love of Beautiful Things · 22 Long St, Hermanus
               </p>
               <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] leading-tight">
-                Antique Reinvention, Reclaimed Church Timbers & Coastal
-                Driftwood
+                Reclaimed Vintage Wood, Custom Steelwork &amp; Extensive
+                Upholstery Fabrics
               </h2>
               <p className="text-sm sm:text-base leading-relaxed text-[#6e6a63]">
-                Much like South Africa’s finest sustainable craft houses, Chris
-                Eaton’s Sandbaai bench preserves historical timber character—from
-                century-old chapel beams and Cape stinkwood heirlooms to rare
-                400-year-old sandblasted driftwood mounted on forged iron.
+                At Eaton’s we create that special piece—uniting carpentry,
+                steelwork, handmade restoration of your old loved heirlooms,
+                custom curtains, specialist painting, and a large range of
+                showroom upholstery fabrics under one roof in Hermanus.
               </p>
               <div className="pt-2 flex flex-wrap gap-4">
                 <button
@@ -537,7 +544,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
               </div>
 
               <div className="lg:col-span-6 bg-white border border-[#e6e2da] p-6 sm:p-8">
-                <div className="aspect-[16/9] overflow-hidden bg-[#f6f4f0]">
+                <div className="aspect-[5/4] overflow-hidden bg-[#f6f4f0]">
                   <img
                     src={activeDiscipline.imageSrc}
                     alt={activeDiscipline.title}
@@ -616,80 +623,68 @@ export const HomeView: React.FC<HomeViewProps> = ({
 
               {/* Piece Type */}
               <div className="space-y-2">
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium">
+                <label
+                  htmlFor="home-piece-type"
+                  className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium"
+                >
                   01. Piece Type
                 </label>
-                <div className="flex flex-wrap gap-2">
-                  {PIECE_TYPES.map((item) => {
-                    const active = pieceType === item.label;
-                    return (
-                      <button
-                        key={item.label}
-                        type="button"
-                        onClick={() => setPieceType(item.label)}
-                        className={`px-4 py-2.5 text-xs font-medium border transition-colors cursor-pointer whitespace-nowrap ${
-                          active
-                            ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
-                            : 'bg-[#f6f4f0] text-[#1c1b19] border-[#e6e2da] hover:border-[#1c1b19]'
-                        }`}
-                      >
-                        {item.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <select
+                  id="home-piece-type"
+                  value={pieceType}
+                  onChange={(e) => setPieceType(e.target.value)}
+                  className="w-full px-3.5 py-3 bg-[#f6f4f0] border border-[#e6e2da] text-xs font-medium text-[#1c1b19] focus:outline-none focus:border-[#1c1b19]"
+                >
+                  {PIECE_TYPES.map((item) => (
+                    <option key={item.label} value={item.label}>
+                      {item.label} (Lead time: {item.leadWeeks})
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Timber / Material */}
               <div className="space-y-2">
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium">
+                <label
+                  htmlFor="home-timber-material"
+                  className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium"
+                >
                   02. Timber / Base Material
                 </label>
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-                  {TIMBER_MATERIALS.map((mat) => {
-                    const active = timberMaterial === mat.label;
-                    return (
-                      <button
-                        key={mat.label}
-                        type="button"
-                        onClick={() => setTimberMaterial(mat.label)}
-                        className={`px-4 py-3 text-left text-xs font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
-                            : 'bg-[#f6f4f0] text-[#1c1b19] border-[#e6e2da] hover:border-[#1c1b19]'
-                        }`}
-                      >
-                        {mat.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <select
+                  id="home-timber-material"
+                  value={timberMaterial}
+                  onChange={(e) => setTimberMaterial(e.target.value)}
+                  className="w-full px-3.5 py-3 bg-[#f6f4f0] border border-[#e6e2da] text-xs font-medium text-[#1c1b19] focus:outline-none focus:border-[#1c1b19]"
+                >
+                  {TIMBER_MATERIALS.map((mat) => (
+                    <option key={mat.label} value={mat.label}>
+                      {mat.label}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Hardware & Finish */}
               <div className="space-y-2">
-                <label className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium">
+                <label
+                  htmlFor="home-hardware-finish"
+                  className="block text-xs uppercase tracking-[0.14em] text-[#6e6a63] font-medium"
+                >
                   03. Hardware & Surface Finish
                 </label>
-                <div className="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
-                  {HARDWARE_FINISHES.map((fin) => {
-                    const active = hardwareFinish === fin.label;
-                    return (
-                      <button
-                        key={fin.label}
-                        type="button"
-                        onClick={() => setHardwareFinish(fin.label)}
-                        className={`px-3 py-2.5 text-center text-xs font-medium border transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-[#1c1b19] text-white border-[#1c1b19]'
-                            : 'bg-[#f6f4f0] text-[#1c1b19] border-[#e6e2da] hover:border-[#1c1b19]'
-                        }`}
-                      >
-                        {fin.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <select
+                  id="home-hardware-finish"
+                  value={hardwareFinish}
+                  onChange={(e) => setHardwareFinish(e.target.value)}
+                  className="w-full px-3.5 py-3 bg-[#f6f4f0] border border-[#e6e2da] text-xs font-medium text-[#1c1b19] focus:outline-none focus:border-[#1c1b19]"
+                >
+                  {HARDWARE_FINISHES.map((fin) => (
+                    <option key={fin.label} value={fin.label}>
+                      {fin.label} {fin.adderZar > 0 ? `(+R${fin.adderZar})` : ''}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               {/* Length Slider */}
@@ -731,7 +726,7 @@ export const HomeView: React.FC<HomeViewProps> = ({
                     Commission Estimate
                   </p>
                   <span className="font-mono text-xs text-[#6e6a63]">
-                    Sandbaai Workshop
+                    Victoria Square · Hermanus
                   </span>
                 </div>
 
@@ -804,8 +799,81 @@ export const HomeView: React.FC<HomeViewProps> = ({
         </div>
       </section>
 
+      {/* 6.5 FROM EATON'S FACEBOOK STUDIO FEED */}
+      <section className="py-16 lg:py-24 bg-[#f6f4f0] border-b border-[#e6e2da]">
+        <div className="max-w-7xl mx-auto px-4 sm:px-8">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-4 pb-8 border-b border-[#e6e2da]">
+            <div>
+              <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">
+                Live From 22 Long St, Hermanus · @Eaton’s
+              </p>
+              <h2 className="font-serif text-3xl sm:text-4xl text-[#1c1b19] mt-2">
+                Recent Pieces &amp; Highlights From Our Facebook Page
+              </h2>
+            </div>
+
+            <a
+              href={STUDIO_CONTACT.facebookUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 text-xs uppercase tracking-[0.14em] font-medium text-[#1c1b19] hover:text-[#9c6b43] transition-colors whitespace-nowrap"
+            >
+              <span>Follow Eaton’s on Facebook</span>
+              <ExternalLink className="w-3.5 h-3.5" />
+            </a>
+          </div>
+
+          <div className="mt-10 grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+            {FACEBOOK_TIMELINE_HIGHLIGHTS.map((post) => (
+              <article
+                key={post.id}
+                className="bg-white border border-[#e6e2da] flex flex-col justify-between group"
+              >
+                <div>
+                  <button
+                    type="button"
+                    onClick={() => onFilterCatalogue(post.category)}
+                    className="w-full aspect-[4/5] overflow-hidden bg-[#ebe4d7] block cursor-pointer"
+                  >
+                    <img
+                      src={post.imageSrc}
+                      alt={post.title}
+                      referrerPolicy="no-referrer"
+                      className="w-full h-full object-cover transition-transform duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] group-hover:scale-[1.03]"
+                    />
+                  </button>
+                  <div className="p-4 space-y-2">
+                    <p className="text-[10px] uppercase tracking-[0.14em] text-[#9c6b43] font-medium">
+                      {post.category}
+                    </p>
+                    <h3 className="font-serif text-lg text-[#1c1b19] leading-snug">
+                      {post.title}
+                    </h3>
+                    <p className="text-xs leading-relaxed text-[#6e6a63]">
+                      {post.excerpt}
+                    </p>
+                  </div>
+                </div>
+                <div className="px-4 py-3 border-t border-[#e6e2da] flex items-center justify-between gap-2 text-[11px]">
+                  <span className="text-[#6e6a63] truncate">
+                    {post.callToAction}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onFilterCatalogue(post.category)}
+                    className="text-[#1c1b19] hover:text-[#9c6b43] font-medium underline underline-offset-4 shrink-0 cursor-pointer"
+                  >
+                    Explore
+                  </button>
+                </div>
+              </article>
+            ))}
+          </div>
+        </div>
+      </section>
+
       {/* 7. CLIENT & ARCHITECT TESTIMONIALS */}
-      <section className="py-16 lg:py-24 bg-[#f6f4f0]">
+      <section className="py-16 lg:py-24 bg-white">
         <div className="max-w-7xl mx-auto px-4 sm:px-8">
           <div className="text-center max-w-xl mx-auto">
             <p className="text-[11px] uppercase tracking-[0.18em] text-[#9c6b43] font-medium">

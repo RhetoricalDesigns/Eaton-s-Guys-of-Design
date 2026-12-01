@@ -16,6 +16,7 @@ interface ShowroomViewProps {
   categories: string[];
   settings: StoreSettings;
   onInspectProduct: (product: Product) => void;
+  onSelectCategory?: (category: ProductCategory) => void;
   onAddToCart: (product: Product) => void;
   onOpenDriveArchive: () => void;
 }
@@ -42,6 +43,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
   categories,
   settings,
   onInspectProduct,
+  onSelectCategory,
   onAddToCart,
   onOpenDriveArchive,
 }) => {
@@ -116,16 +118,6 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
             >
               <span>Browse “Eaton’s” Google Drive</span>
             </button>
-
-            <a
-              href={settings.bobShopStoreUrl || STUDIO_CONTACT.bobShopUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 px-4 py-2.5 border border-[#e6e2da] bg-[#f6f4f0] hover:border-[#1c1b19] text-xs font-medium text-[#1c1b19] whitespace-nowrap transition-colors"
-            >
-              <span>Verified Bob Shop Storefront</span>
-              <ExternalLink className="w-3.5 h-3.5 text-[#9c6b43]" />
-            </a>
           </div>
         </div>
 
@@ -201,23 +193,34 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
         </div>
 
         {/* Results Count */}
-        <div className="py-5 flex items-center justify-between text-xs text-[#6e6a63]">
+        <div className="py-5 flex flex-wrap items-center justify-between gap-3 text-xs text-[#6e6a63]">
           <p className="font-mono tabular-nums">
             Showing {filteredProducts.length} of {publishedCatalogue.length}{' '}
             published pieces
           </p>
-          {(selectedCategory !== 'All Pieces' ||
-            selectedMedium !== 'All Media' ||
-            selectedAvailability !== 'All') && (
-            <button
-              type="button"
-              onClick={resetFilters}
-              className="inline-flex items-center gap-1.5 text-[#1c1b19] hover:text-[#9c6b43] font-medium cursor-pointer"
-            >
-              <RotateCcw className="w-3.5 h-3.5" />
-              <span>Reset Filters</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-4">
+            {selectedCategory !== 'All Pieces' && onSelectCategory && (
+              <button
+                type="button"
+                onClick={() => onSelectCategory(selectedCategory)}
+                className="text-[#9c6b43] hover:text-[#1c1b19] font-medium underline underline-offset-4 cursor-pointer"
+              >
+                Open {selectedCategory} Collection Page →
+              </button>
+            )}
+            {(selectedCategory !== 'All Pieces' ||
+              selectedMedium !== 'All Media' ||
+              selectedAvailability !== 'All') && (
+              <button
+                type="button"
+                onClick={resetFilters}
+                className="inline-flex items-center gap-1.5 text-[#1c1b19] hover:text-[#9c6b43] font-medium cursor-pointer"
+              >
+                <RotateCcw className="w-3.5 h-3.5" />
+                <span>Reset Filters</span>
+              </button>
+            )}
+          </div>
         </div>
 
         {/* Clean Incanda-style Product Grid */}
@@ -257,7 +260,7 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                       sku={product.sku}
                       dimensions={product.dimensions}
                       title={product.title}
-                      aspectClass="aspect-[4/3]"
+                      aspectClass="aspect-[4/5]"
                     />
                   </button>
 
@@ -302,11 +305,6 @@ export const ShowroomView: React.FC<ShowroomViewProps> = ({
                               </span>
                             )}
                         </p>
-                        {product.verifiedOnBobShop && (
-                          <p className="text-[10px] text-[#9c6b43]">
-                            Also Verified on Bob Shop
-                          </p>
-                        )}
                       </div>
 
                       <div className="flex items-center gap-3 text-xs">

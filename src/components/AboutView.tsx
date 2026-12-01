@@ -1,6 +1,6 @@
 import React from 'react';
 import { ArrowRight, Compass, Hammer, Layers } from 'lucide-react';
-import { RouteView } from '../types';
+import { RouteView, StoreSettings } from '../types';
 import {
   PROCESS_STAGES,
   STUDIO_CONTACT,
@@ -8,10 +8,14 @@ import {
 } from '../data/atelierData';
 
 interface AboutViewProps {
+  settings?: StoreSettings;
   onNavigate: (view: RouteView, sectionId?: string) => void;
 }
 
-export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
+export const AboutView: React.FC<AboutViewProps> = ({
+  settings,
+  onNavigate,
+}) => {
   return (
     <div className="bg-white">
       {/* Studio Story Header */}
@@ -29,7 +33,8 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
                 <p className="mt-5 text-base leading-relaxed text-[#6e6a63]">
                   First uniting their creative practices in Gqeberha in 2001 on
                   hospitality interiors and film sets before establishing their
-                  Sandbaai Industria atelier in Hermanus,{' '}
+                  Hermanus atelier at 22 Long St, Victoria Square (with
+                  workshop and showroom presence in Sandbaai),{' '}
                   <span className="text-[#1c1b19] font-medium">Chris Eaton</span>{' '}
                   and{' '}
                   <span className="text-[#1c1b19] font-medium">Brad Greeff</span>{' '}
@@ -76,10 +81,12 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
                     turnkey residential and hospitality execution.
                   </p>
                   <a
-                    href={`mailto:${STUDIO_CONTACT.bradEmail}`}
+                    href={STUDIO_CONTACT.whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
                     className="inline-block mt-3 font-mono text-xs text-[#1c1b19] underline underline-offset-4 hover:text-[#9c6b43]"
                   >
-                    {STUDIO_CONTACT.bradEmail}
+                    {STUDIO_CONTACT.phoneDisplay}
                   </a>
                 </div>
               </div>
@@ -89,15 +96,20 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
               <div className="flex-1 bg-[#f6f4f0] p-3 flex flex-col">
                 <div className="flex-1 min-h-[300px] overflow-hidden">
                   <img
-                    src={STUDIO_IMAGES.craftsmanWorkshop}
-                    alt="Sandbaai Industria woodworking and metalwork workshop in Hermanus"
+                    src={
+                      settings?.editorialImages?.craftsmanWorkshop ||
+                      STUDIO_IMAGES.trestleDiningSuite
+                    }
+                    alt="Eaton's Guys of Design Hermanus showroom dining suite with handcrafted solid timber trestle table and bouclé chairs"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover"
                   />
                 </div>
                 <p className="pt-3 text-xs font-serif italic text-[#6e6a63]">
-                  Fig. 02 — Timber seasoning, hand planes, and forged brass
-                  hardware at 98 Bergsig Street, Sandbaai Industria.
+                  Fig. 02 — Handcrafted solid timber trestle table, tailored
+                  bouclé seating, and custom interiors curated at our 22 Long St,
+                  Victoria Square showroom in Hermanus (with workshop and
+                  showroom presence in Sandbaai).
                 </p>
               </div>
             </div>
@@ -157,7 +169,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onNavigate }) => {
                 Whether stripping back a 19th-century Cape stinkwood armchair,
                 rescuing structural Oregon Pine beams from demolished heritage
                 halls, or sandblasting a 400-year-old driftwood limb washed onto
-                Walker Bay shores, our Sandbaai bench treats every material as
+                Walker Bay shores, our Hermanus & Sandbaai bench treats every material as
                 irreplaceable.
               </p>
               <p className="text-base leading-relaxed text-[#6e6a63]">

@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   CreditCard,
   Landmark,
+  MessageCircle,
   ShieldCheck,
   Smartphone,
 } from 'lucide-react';
@@ -17,7 +18,11 @@ import {
   StoreSettings,
 } from '../types';
 import { formatZar } from '../data/atelierData';
-import { getDeliveryCostZar, getDeliveryLabel } from '../lib/studioStore';
+import {
+  getDeliveryCostZar,
+  getDeliveryLabel,
+  normalizePhoneForWhatsapp,
+} from '../lib/studioStore';
 import { AtelierVisual } from './AtelierVisual';
 
 interface CheckoutViewProps {
@@ -181,8 +186,8 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                 </h1>
                 <p className="text-sm text-[#6e6a63] mt-2">
                   Thank you, {createdOrder.customerName}. {settings.storeName} has
-                  logged your order on {formattedDate} and notified the studio
-                  team.
+                  logged your order on {formattedDate} and dispatched studio
+                  alerts via email and WhatsApp.
                 </p>
               </div>
             </div>
@@ -287,10 +292,21 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
             </div>
 
             <div className="mt-8 pt-6 border-t border-[#e6e2da] flex flex-wrap gap-4">
+              <a
+                href={`https://wa.me/${normalizePhoneForWhatsapp(settings.primaryWhatsappNumber || '+27 71 448 2218')}?text=${encodeURIComponent(
+                  `Hello Chris & Brad, I have just placed Order ${createdOrder.id} (${formatZar(createdOrder.totalZar, settings.currencySymbol)}) for ${createdOrder.items.map((i) => `${i.quantity}x ${i.title}`).join(', ')}.`
+                )}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-6 py-3 bg-[#1c1b19] hover:bg-[#35322e] text-white text-xs font-medium"
+              >
+                <MessageCircle className="w-4 h-4" />
+                <span>Send Order Ref via WhatsApp</span>
+              </a>
               <button
                 type="button"
                 onClick={() => onNavigate('shop')}
-                className="px-6 py-3 bg-[#1c1b19] hover:bg-[#35322e] text-white text-xs font-medium cursor-pointer"
+                className="px-6 py-3 border border-[#e6e2da] bg-white hover:border-[#1c1b19] text-xs font-medium text-[#1c1b19] cursor-pointer"
               >
                 Return to Showroom Catalogue
               </button>
@@ -602,7 +618,7 @@ export const CheckoutView: React.FC<CheckoutViewProps> = ({
                         Cash / Showroom Deposit
                       </p>
                       <p className="text-[11px] text-[#6e6a63] mt-1">
-                        50% workshop deposit or Bergsig St settlement
+                        50% workshop deposit or Victoria Square settlement
                       </p>
                     </div>
                   </button>
