@@ -121,16 +121,18 @@ export const HomeView: React.FC<HomeViewProps> = ({
   const heroSlides = useMemo(
     () => [
       {
-        id: 'bespoke-atelier',
+        id: 'luxury-dining-room',
         image:
-          settings.editorialImages?.heroAtelier || STUDIO_IMAGES.heroAtelier,
-        alt: "Eaton's Hermanus showroom vignette with restored gilt mirror, antique brassware, sculpture, and handcrafted timber chest",
+          settings.editorialImages?.heroAtelier ||
+          STUDIO_IMAGES.luxuryDiningRoom,
+        alt: "Eaton's bespoke solid timber banquet dining table with blackened steel frame, beam chandelier, and upholstered chairs",
         kicker:
           '22 Long St, Victoria Square · Hermanus · For the Love of Beautiful Things',
         titlePrefix: 'Bespoke & Rustic ',
         titleItalic: 'Exclusive Furniture',
         description:
           'Handmade timeless pieces from reclaimed vintage wood, custom steelwork, carpentry, handmade beaded art lighting, upholstery, curtaining, and antique restoration.',
+        objectPosition: 'object-[center_42%]',
         primaryButton: {
           label: 'Shop the Showroom',
           action: () => onNavigate('shop'),
@@ -141,74 +143,97 @@ export const HomeView: React.FC<HomeViewProps> = ({
         },
       },
       {
-        id: 'dining-suites',
-        image: STUDIO_IMAGES.trestleDiningSuite,
-        alt: 'Handcrafted solid timber dining table and artisanal chairs in Hermanus atelier',
-        kicker: 'Master Carpentry · Built to Order in Any Dimension',
-        titlePrefix: 'Solid Timber ',
-        titleItalic: 'Dining Suites',
+        id: 'nesting-coffee-tables',
+        image: STUDIO_IMAGES.nestingCoffeeTables,
+        alt: 'Artisanal circular reclaimed timber nesting coffee tables with welded steel hoops in modern living room',
+        kicker: 'Living & Lounging · Reclaimed Timber & Forged Steel',
+        titlePrefix: 'Circular Timber & ',
+        titleItalic: 'Steel Nesting Tables',
         description:
-          'Artisanal dining tables crafted from reclaimed vintage wood, French oak, and Oregon pine. Tailored to your exact entertaining dimensions.',
+          'Handcrafted round coffee tables with thick solid timber tops banded in forged blackened steel. Modular proportions suited to contemporary coastal interiors.',
+        objectPosition: 'object-[center_55%]',
+        primaryButton: {
+          label: 'Explore Coffee Tables',
+          action: () => onFilterCatalogue('Coffee & Side Tables'),
+        },
+        secondaryButton: {
+          label: 'Custom Dimensions',
+          action: () => onNavigate('commissions'),
+        },
+      },
+      {
+        id: 'pergola-outdoor-dining',
+        image: STUDIO_IMAGES.pergolaOutdoorDining,
+        alt: 'Sculptural rough-hewn live edge slab patio dining table on industrial steel frame under sunny pergola',
+        kicker: 'Outdoor & Patio Living · Built to Weather the Coast',
+        titlePrefix: 'Rough-Hewn ',
+        titleItalic: 'Live-Edge Dining',
+        description:
+          'Massive solid wood slabs with rich natural bark contouring resting on heavy-duty steel bases. Built to host unforgettable gatherings in the open air.',
+        objectPosition: 'object-[center_48%]',
         primaryButton: {
           label: 'Explore Dining Tables',
           action: () => onFilterCatalogue('Dining Tables'),
         },
         secondaryButton: {
-          label: 'Custom Size Spec',
+          label: 'Commission Outdoor',
           action: () => onNavigate('commissions'),
         },
       },
       {
-        id: 'daybeds-lounging',
-        image: STUDIO_IMAGES.linenDaybedCoffeeTable,
-        alt: "Linen daybed lounge and raw timber live-edge coffee table at Eaton's showroom",
-        kicker: 'Living & Lounging · Hermanus Atelier',
-        titlePrefix: 'Custom Daybeds & ',
-        titleItalic: 'Live-Edge Slabs',
+        id: 'industrial-media-console',
+        image: STUDIO_IMAGES.industrialMediaConsole,
+        alt: 'Low timber slatted media console with open center shelf on heavy bolted industrial steel frame',
+        kicker: 'Architectural Storage & Media · Sandbaai Workshop',
+        titlePrefix: 'Slatted Hardwood & ',
+        titleItalic: 'Steel Consoles',
         description:
-          'Plush organic linen upholstery paired with sculptural live-edge timber tables. Designed for relaxed coastal living and enduring elegance.',
+          'Sleek horizontal slat doors concealing entertainment components, set atop a riveted steel chassis with gusset plate detailing.',
+        objectPosition: 'object-[center_52%]',
         primaryButton: {
-          label: 'Explore Upholstery',
-          action: () => onFilterCatalogue('Upholstery & Softs'),
+          label: 'Explore Consoles',
+          action: () => onFilterCatalogue('Cabinets & Storage'),
         },
         secondaryButton: {
-          label: 'Visit Showroom',
+          label: 'Inquire Custom Fit',
           action: () => onNavigate('contact'),
         },
       },
       {
-        id: 'steel-vitrines',
-        image: STUDIO_IMAGES.steelTimberVitrine,
-        alt: 'Architectural blackened steel and timber display vitrine handcrafted in Sandbaai workshop',
-        kicker: 'Forged Metalwork & Joinery · Sandbaai Workshop',
-        titlePrefix: 'Architectural ',
-        titleItalic: 'Steel & Vitrines',
+        id: 'courtyard-garden-mirrors',
+        image: STUDIO_IMAGES.courtyardGardenMirrors,
+        alt: 'Twin multi-pane industrial steel framed garden mirrors reflecting courtyard deck and succulent plants',
+        kicker: 'Architectural Steelwork · Bespoke Glazing & Mirrors',
+        titlePrefix: 'Patinated Steel ',
+        titleItalic: 'Courtyard Mirrors',
         description:
-          'Industrial forged iron frames, sliding glass barn doors, and reclaimed hardwood joinery. Custom storage and display architectural statements.',
+          'Custom multi-pane industrial steel mirrors designed for outdoor courtyards and indoor spaces, creating depth, reflecting greenery, and introducing industrial character.',
+        objectPosition: 'object-[center_46%]',
         primaryButton: {
-          label: 'Explore Metalwork',
-          action: () => onFilterCatalogue('Cabinets & Storage'),
+          label: 'Explore Showroom',
+          action: () => onNavigate('shop'),
         },
         secondaryButton: {
-          label: 'Commission Custom Steel',
+          label: 'Custom Mirror Spec',
           action: () => onNavigate('commissions'),
         },
       },
       {
-        id: 'beaded-chandeliers',
-        image: STUDIO_IMAGES.beadedChandelierDark,
-        alt: 'Handmade wooden beads strung into art chandelier lighting creating a warm earthy glow',
-        kicker: 'Feature Art Lighting · Hand-Strung Wooden Beads',
-        titlePrefix: 'Handmade Beaded ',
-        titleItalic: 'Art Chandeliers',
+        id: 'sculptural-slab-table',
+        image: STUDIO_IMAGES.sculpturalSlabTable,
+        alt: "One-of-a-kind natural tree trunk cross-cut coffee table slab in modern lounge setting",
+        kicker: "Rare Timber Finds · Nature's Raw Sculptures",
+        titlePrefix: 'Natural Trunk ',
+        titleItalic: 'Slab Coffee Tables',
         description:
-          'Handcrafted wooden beads individually strung into cascading statement chandeliers, casting a rich, organic warm glow across your interior.',
+          "Naturally cured organic timber cross-sections with rich grain and raw live edges, finished with non-toxic oils on tailored metal legs.",
+        objectPosition: 'object-[center_50%]',
         primaryButton: {
-          label: 'Explore Lighting',
-          action: () => onFilterCatalogue('Chandeliers & Lighting'),
+          label: 'Explore Living Pieces',
+          action: () => onFilterCatalogue('Coffee & Side Tables'),
         },
         secondaryButton: {
-          label: 'Inquire Custom Drops',
+          label: 'Visit Showroom',
           action: () => onNavigate('contact'),
         },
       },
@@ -335,7 +360,9 @@ export const HomeView: React.FC<HomeViewProps> = ({
                 src={slide.image}
                 alt={slide.alt}
                 referrerPolicy="no-referrer"
-                className={`w-full h-full object-cover object-[center_48%] block transition-transform duration-[8000ms] ease-out ${
+                className={`w-full h-full object-cover ${
+                  slide.objectPosition || 'object-[center_48%]'
+                } block transition-transform duration-[8000ms] ease-out ${
                   isActive ? 'scale-100' : 'scale-105'
                 }`}
               />

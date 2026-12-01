@@ -18,6 +18,19 @@ export const STUDIO_IMAGES = {
   steelTimberVitrine: '/assets/facebook/fb_6.jpg',
   linenDaybedCoffeeTable: '/assets/facebook/fb_7.jpg',
   antiqueCurioTableau: '/assets/facebook/fb_og.jpg',
+  // Curated authentic showcase photography from Eaton's portfolio
+  luxuryDiningRoom:
+    '/assets/aistudio/hermanus_interior_decor_eatons_crative_studio_client_image_14_1733987681_d7264cf1.jpg',
+  nestingCoffeeTables:
+    '/assets/aistudio/hermanus_interior_decor_eatons_crative_studio_client_image_7_1733987560_9b0aa241.jpg',
+  pergolaOutdoorDining:
+    '/assets/aistudio/492878414_1221177413347829_3530335586127279733_n_71c64e31.jpg',
+  industrialMediaConsole:
+    '/assets/aistudio/hermanus_interior_decor_eatons_crative_studio_client_image_10_1733987650_8689491a.jpg',
+  courtyardGardenMirrors:
+    '/assets/aistudio/571123340_1384115310387371_5648936328163589473_n_9e1bd12e.jpg',
+  sculpturalSlabTable:
+    '/assets/aistudio/hermanus_interior_decor_eatons_crative_studio_client_image_21_1733987438_f1942004.jpg',
 } as const;
 
 export const FACEBOOK_TIMELINE_HIGHLIGHTS = [
